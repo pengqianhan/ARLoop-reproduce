@@ -52,8 +52,7 @@ if MODE == "smoke":
         f"""
         set -euo pipefail
         cd /content/ARLoop
-        source .venv/bin/activate
-        python scripts/evaluate/evaluate_all_benchmarks_vllm.py \
+        /content/ARLoop/.venv/bin/python scripts/evaluate/evaluate_all_benchmarks_vllm.py \
           --model "{MODEL_ID}" \
           --gpu-memory-utilization 0.85 \
           --max-batch-size 32 \
@@ -70,8 +69,7 @@ elif MODE == "full":
         f"""
         set -euo pipefail
         cd /content/ARLoop
-        source .venv/bin/activate
-        python scripts/evaluate/evaluate_all_benchmarks_vllm.py \
+        /content/ARLoop/.venv/bin/python scripts/evaluate/evaluate_all_benchmarks_vllm.py \
           --model "{MODEL_ID}" \
           --gpu-memory-utilization 0.85 \
           --max-batch-size 32 \

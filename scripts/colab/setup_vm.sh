@@ -23,15 +23,16 @@ fi
 cd "$WORK_DIR"
 
 echo "=== [3/4] Setting up Python 3.11 virtual environment ==="
+unset UV_SYSTEM_PYTHON
 if [[ ! -d ".venv" ]]; then
   uv venv --python 3.11 .venv
 fi
 source .venv/bin/activate
 
-uv pip install -e ".[data,evaluation,vllm]" -e "third_party/flash-linear-attention[cuda]"
+uv pip install --python "$WORK_DIR/.venv/bin/python" -e ".[data,evaluation,vllm]" -e "third_party/flash-linear-attention[cuda]"
 
 echo "=== [4/4] Verifying GPU, BF16, vLLM, and FLA ==="
-python - << 'PY'
+"$WORK_DIR/.venv/bin/python" - << 'PY'
 import shutil
 import torch
 import vllm
