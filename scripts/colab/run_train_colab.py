@@ -123,6 +123,7 @@ run_with_heartbeat(
       --max_tokens {MAX_TOKENS} \
       --warmup_steps {WARMUP_STEPS} \
       --micro_batch_size {micro_bs} \
+      --dynamo_ddp_config no_optimization \
       --resume true \
       --save_wallclock_interval_seconds 1800 \
       --max_checkpoints_to_keep 2 \

@@ -61,7 +61,7 @@ allow_nonfinite_loss: false
 compiled_autograd: false
 compile_optimizer: false
 drop_unused_tied_lm_head: false
-dynamo_ddp_config: ddp_optimizer
+dynamo_ddp_config: no_optimization
 skip_nonfinite_grads: true
 fail_instead_of_recompile: false
 logger_name: wandb
