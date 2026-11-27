@@ -31,11 +31,28 @@ run_single_experiment() {
   local run_name="$3"
 
   echo "===================================================================="
-  echo "=== Starting Experiment: $run_name ($config_path) on $GPU_TYPE ==="
+  echo "=== Starting Experiment: $run_name ($config_path) ==="
   echo "===================================================================="
 
   ACTIVE_SESSION="$session_name"
-  "$COLAB_BIN" new -s "$session_name" --gpu "$GPU_TYPE"
+  allocated=0
+  for candidate in "--gpu A100 --high-mem" "--gpu A100" "--gpu G4" "--gpu L4"; do
+    echo ">>> Trying accelerator spec: $candidate"
+    # shellcheck disable=SC2086
+    if "$COLAB_BIN" new -s "$session_name" $candidate; then
+      echo ">>> Allocated '$session_name' with spec: $candidate"
+      "$COLAB_BIN" status -s "$session_name" || true
+      allocated=1
+      break
+    fi
+    echo ">>> Spec '$candidate' temporarily unavailable, trying next..."
+    sleep 3
+  done
+
+  if [[ "$allocated" -ne 1 ]]; then
+    echo "ERROR: All GPU specs failed to allocate." >&2
+    exit 1
+  fi
 
   local env_args=(
     --env "ARLOOP_CONFIG_PATH=$config_path"
