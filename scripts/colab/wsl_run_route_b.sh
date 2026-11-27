@@ -97,12 +97,7 @@ run_single_experiment() {
   "$COLAB_BIN" usage || true
 }
 
-# Run 1: ARLoop-140M (loop_count=2, Attention Residuals)
-run_single_experiment \
-  "arloop-b1-arloop" \
-  "configs/fineweb_edu/140m_arloop_full_r2_online.yaml" \
-  "140m_arloop_full_r2_2p8b"
-
+# Run 1 (140m_arloop_full_r2_2p8b) already completed 2.8B tokens (W&B run r12d4gsc, final Val Loss 3.0362 / PPL 20.83).
 # Run 2: PreNormLoop-140M (loop_count=2, Standard PreNorm Baseline)
 run_single_experiment \
   "arloop-b1-prenorm" \

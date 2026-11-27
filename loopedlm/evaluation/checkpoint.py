@@ -28,6 +28,9 @@ def _enable_vendored_fla() -> None:
     vendor = PROJECT_ROOT / "third_party" / "flash-linear-attention"
     if (vendor / "fla").is_dir() and str(vendor) not in sys.path:
         sys.path.insert(0, str(vendor))
+    train_scripts = PROJECT_ROOT / "scripts" / "train"
+    if train_scripts.is_dir() and str(train_scripts) not in sys.path:
+        sys.path.insert(0, str(train_scripts))
 
 
 def _resolve_input(path: str | Path, *, base: Path = PROJECT_ROOT) -> Path:

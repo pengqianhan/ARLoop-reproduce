@@ -133,7 +133,7 @@ run_with_heartbeat(
     extra_env=train_env,
 )
 
-# 4. Locate newest checkpoint file & run 10-task zero-shot controlled evaluation
+# 4. Export compact BF16 model weights FIRST so weights are guaranteed safe even if eval encounters any error
 out_dir = Path("/content/ARLoop/outputs") / RUN_NAME
 ckpt_candidates = sorted(
     [p for p in out_dir.rglob(f"step-*-{RUN_NAME}*") if p.is_file()],
@@ -142,33 +142,13 @@ ckpt_candidates = sorted(
 if not ckpt_candidates:
     raise SystemExit(f"No saved checkpoint found under {out_dir}")
 latest_ckpt = ckpt_candidates[-1]
-print(f"Found latest checkpoint for evaluation: {latest_ckpt}", flush=True)
+print(f"Found latest checkpoint: {latest_ckpt}", flush=True)
 
-eval_json_rel = f"results/route_b_ablation/{RUN_NAME}_control.json"
-eval_log = f"/content/{RUN_NAME}_eval.log"
-run_with_heartbeat(
-    f"""
-    set -euo pipefail
-    cd /content/ARLoop
-    /content/ARLoop/.venv/bin/python scripts/evaluate/evaluate_lm_harness.py \
-      --config "{CONFIG_PATH}" \
-      --checkpoint "{latest_ckpt}" \
-      --tasks arloop_controlled \
-      --num-fewshot 0 \
-      --batch-size 64 \
-      --dtype bf16 \
-      --output "{eval_json_rel}"
-    """,
-    eval_log,
-)
-
-# 5. Export compact BF16 model weights (~280MB) & bundle artifacts for fast download + GCS archival
 export_dir = Path(f"/content/bundle_{RUN_NAME}")
 export_dir.mkdir(parents=True, exist_ok=True)
-shutil.copy2(Path("/content/ARLoop") / eval_json_rel, export_dir / f"{RUN_NAME}_control.json")
 shutil.copy2(train_log, export_dir / "train.log")
-shutil.copy2(eval_log, export_dir / "eval.log")
 
+clean_weights_path = export_dir / "model_bf16.pt"
 subprocess.run(
     [
         "/content/ARLoop/.venv/bin/python",
@@ -176,22 +156,45 @@ subprocess.run(
         f"""
 import sys, torch
 sys.path.insert(0, '/content/ARLoop')
+sys.path.insert(0, '/content/ARLoop/scripts/train')
 from loopedlm.evaluation.checkpoint import strip_checkpoint_prefixes
 ckpt = torch.load({str(latest_ckpt)!r}, map_location='cpu', weights_only=False)
 raw_sd = ckpt.get('model', ckpt) if isinstance(ckpt, dict) else ckpt
 clean_sd = {{k: v.to(torch.bfloat16) if isinstance(v, torch.Tensor) and v.is_floating_point() else v
              for k, v in strip_checkpoint_prefixes(raw_sd).items()}}
-meta = {{
-    'optimizer_step': ckpt.get('optimizer_step') if isinstance(ckpt, dict) else None,
-    'microbatch_step': ckpt.get('microbatch_step') if isinstance(ckpt, dict) else None,
-    'wandb_run_id': ckpt.get('wandb_run_id') if isinstance(ckpt, dict) else None,
-}}
-torch.save({{'model': clean_sd, 'meta': meta}}, {str(export_dir / 'model_bf16.pt')!r})
-print('Exported compact BF16 weights -> model_bf16.pt')
+torch.save(clean_sd, {str(clean_weights_path)!r})
+print('Exported pure BF16 state_dict -> model_bf16.pt')
 """,
     ],
     check=True,
 )
+
+# 5. Run 10-task zero-shot controlled evaluation against clean_weights_path (no pickled training objects!)
+eval_json_rel = f"results/route_b_ablation/{RUN_NAME}_control.json"
+eval_log = f"/content/{RUN_NAME}_eval.log"
+try:
+    run_with_heartbeat(
+        f"""
+        set -euo pipefail
+        cd /content/ARLoop
+        PYTHONPATH="/content/ARLoop:/content/ARLoop/scripts/train" \
+        /content/ARLoop/.venv/bin/python scripts/evaluate/evaluate_lm_harness.py \
+          --config "{CONFIG_PATH}" \
+          --checkpoint "{clean_weights_path}" \
+          --tasks arloop_controlled \
+          --num-fewshot 0 \
+          --batch-size 64 \
+          --dtype bf16 \
+          --output "{eval_json_rel}"
+        """,
+        eval_log,
+    )
+    shutil.copy2(Path("/content/ARLoop") / eval_json_rel, export_dir / f"{RUN_NAME}_control.json")
+except BaseException as exc:
+    print(f"WARNING: Evaluation raised {exc!r}; still packaging weights & logs!", flush=True)
+finally:
+    if Path(eval_log).exists():
+        shutil.copy2(eval_log, export_dir / "eval.log")
 
 tar_path = Path(f"/content/{RUN_NAME}_bundle.tar.gz")
 with tarfile.open(tar_path, "w:gz") as tf:
