@@ -36,18 +36,29 @@ run_single_experiment() {
 
   ACTIVE_SESSION="$session_name"
   allocated=0
-  for candidate in "--gpu A100 --high-mem" "--gpu A100" "--gpu G4" "--gpu L4"; do
-    echo ">>> Trying accelerator spec: $candidate"
-    # shellcheck disable=SC2086
-    if "$COLAB_BIN" new -s "$session_name" $candidate; then
-      echo ">>> Allocated '$session_name' with spec: $candidate"
+  for round in {1..8}; do
+    for candidate in "--gpu A100" "--gpu A100 --high-mem" "--gpu G4"; do
+      echo ">>> [Round $round/8] Trying high-throughput accelerator: $candidate"
+      # shellcheck disable=SC2086
+      if "$COLAB_BIN" new -s "$session_name" $candidate; then
+        echo ">>> Allocated '$session_name' with spec: $candidate"
+        "$COLAB_BIN" status -s "$session_name" || true
+        allocated=1
+        break 2
+      fi
+      sleep 5
+    done
+    echo ">>> High-tier pools busy on round $round/8; waiting 20s before retrying..."
+    sleep 20
+  done
+
+  if [[ "$allocated" -ne 1 ]]; then
+    echo ">>> Falling back to L4..."
+    if "$COLAB_BIN" new -s "$session_name" --gpu L4; then
       "$COLAB_BIN" status -s "$session_name" || true
       allocated=1
-      break
     fi
-    echo ">>> Spec '$candidate' temporarily unavailable, trying next..."
-    sleep 3
-  done
+  fi
 
   if [[ "$allocated" -ne 1 ]]; then
     echo "ERROR: All GPU specs failed to allocate." >&2

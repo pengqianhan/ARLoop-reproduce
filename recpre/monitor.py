@@ -240,6 +240,14 @@ def _get_peak_flops(fabric_precision, device_name: str) -> int:
         flops = 125e12 * multiplier  # sxm
     elif "RTX 6000 Ada" in device_name:
         flops = 210.6e12 * multiplier  # or 364.25 = 1457.0 / 2 / 2? thanks nvidia
+    elif "RTX PRO 6000" in device_name:
+        flops = 789e12 * multiplier
+    elif "L40" in device_name:
+        flops = 362e12 * multiplier
+    elif "L4" in device_name:
+        flops = 121e12 * multiplier
+    elif "T4" in device_name:
+        flops = 65e12 * multiplier
     elif "A4000" in device_name:
         # 4000 performance is actually less clear
         # from this whitepaper, and estimated to be 88.45 TFLOP/s, based on it containing 192 tensor cores,
@@ -253,8 +261,9 @@ def _get_peak_flops(fabric_precision, device_name: str) -> int:
         flops = 53.8e12 * multiplier
     elif "RTX 3050 Ti Laptop" in device_name:
         flops = 21.2e12  # 5.299 / 9.098 * 36.4 # :)
-    else:  # for other GPU types, raise
-        raise ValueError(f"Could not retrieve flops for device {device_name}.")
+    else:
+        print(f"WARNING: Unknown peak flops for device {device_name!r}; using 100 TFLOPs placeholder for MFU.")
+        flops = 100e12 * multiplier
     return int(flops)  # ok up to 1e18
 
 
