@@ -276,15 +276,19 @@ class LargeScaleARLoopForCausalLM(nn.Module):
                         prefix=self._with_prefix(prefix, f"value_embeds.{key}"),
                     )
 
-        self.attnres_queries = nn.Parameter(torch.empty(expected_sublayers, hidden_size))
-        self.attnres_norms = nn.ModuleList(
-            LargeScaleARLoopRMSNorm(hidden_size, config.rms_norm_eps)
-            for _ in range(expected_sublayers)
+        self.is_prenorm_baseline = (
+            getattr(config, "arloop_residual_mode", "attnres") == "prenorm"
         )
-        self.final_attnres_query = nn.Parameter(torch.empty(hidden_size))
-        self.final_attnres_norm = LargeScaleARLoopRMSNorm(
-            hidden_size, config.rms_norm_eps
-        )
+        if not self.is_prenorm_baseline:
+            self.attnres_queries = nn.Parameter(torch.empty(expected_sublayers, hidden_size))
+            self.attnres_norms = nn.ModuleList(
+                LargeScaleARLoopRMSNorm(hidden_size, config.rms_norm_eps)
+                for _ in range(expected_sublayers)
+            )
+            self.final_attnres_query = nn.Parameter(torch.empty(hidden_size))
+            self.final_attnres_norm = LargeScaleARLoopRMSNorm(
+                hidden_size, config.rms_norm_eps
+            )
 
         self.runtime_attn = nn.ModuleList(
             Attention(
@@ -467,6 +471,27 @@ class LargeScaleARLoopForCausalLM(nn.Module):
         if input_ids is None and self.config.use_value_embeddings:
             raise ValueError("input_ids are required when value embeddings are enabled")
 
+        if self.is_prenorm_baseline:
+            hidden_states = input_embeds
+            effective_layer_idx = 0
+            for _loop_idx in range(self.loop_count):
+                for layer_idx, layer in enumerate(self.transformer.h):
+                    normed = layer.attn_norm(hidden_states)
+                    value_embedding = None
+                    value_embedding_key = self.value_embedding_keys.get(layer_idx)
+                    if input_ids is not None and value_embedding_key is not None:
+                        value_embedding = self.value_embeds[value_embedding_key](input_ids)
+                    query, key, value = layer.attn.project_qkv(normed, value_embedding)
+                    query, key = self._apply_rope(positions, query, key)
+                    query, key = layer.attn.normalize_qk(query, key)
+                    attention_output = self.runtime_attn[effective_layer_idx](
+                        query.flatten(1), key.flatten(1), value.flatten(1)
+                    )
+                    hidden_states = hidden_states + layer.attn.c_proj(attention_output)
+                    hidden_states = hidden_states + layer.mlp(layer.mlp_norm(hidden_states))
+                    effective_layer_idx += 1
+            return self.transformer.ln_f(hidden_states)
+
         full_mode = self.config.attnres_block_size == 1
         blocks = [input_embeds]
         partial_block = None if full_mode else input_embeds
@@ -542,6 +567,8 @@ class LargeScaleARLoopForCausalLM(nn.Module):
             name = source_name
             while name.startswith(("module.", "_forward_module.")):
                 name = name.split(".", 1)[1]
+            if self.is_prenorm_baseline:
+                name = name.replace(".norm_1.", ".attn_norm.").replace(".norm_2.", ".mlp_norm.")
             if name == "shared_value_embedding.weight":
                 if not getattr(self.config, "share_value_embeddings", False):
                     raise ValueError("Shared HF value embeddings require share_value_embeddings")

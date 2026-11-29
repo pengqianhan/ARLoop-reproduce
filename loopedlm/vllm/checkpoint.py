@@ -167,13 +167,15 @@ def load_hf_source(source: str, revision: str | None = None) -> Path:
 
 
 def build_hf_vllm_config(raw: dict[str, Any]) -> dict[str, Any]:
-    """Translate the portable ARLoopForCausalLM release configuration."""
-    if raw.get("model_type") != "arloop" or raw.get("architectures") != ["ARLoopForCausalLM"]:
-        raise ValueError("HF input must be a portable ARLoopForCausalLM release")
+    """Translate the portable ARLoopForCausalLM or ARLoopBaselineForCausalLM release configuration."""
+    is_arloop = raw.get("model_type") == "arloop" and raw.get("architectures") == ["ARLoopForCausalLM"]
+    is_baseline = raw.get("model_type") == "arloop_baseline" and raw.get("architectures") == ["ARLoopBaselineForCausalLM"]
+    if not (is_arloop or is_baseline):
+        raise ValueError("HF input must be a portable ARLoopForCausalLM or ARLoopBaselineForCausalLM release")
     if raw.get("quantization_config") or not raw.get("tie_word_embeddings", True):
         raise ValueError("HF loading requires unquantized, tied-embedding ARLoop weights")
     config = LargeScaleARLoopConfig(
-        name="largescale-arloop-hf",
+        name="largescale-prenorm-hf" if is_baseline else "largescale-arloop-hf",
         n_layer=raw["physical_layers"], loop_count=raw["loop_count"],
         n_embd=raw["hidden_size"], intermediate_size=raw["intermediate_size"],
         vocab_size=raw["vocab_size"], padded_vocab_size=raw["vocab_size"],
@@ -182,11 +184,18 @@ def build_hf_vllm_config(raw: dict[str, Any]) -> dict[str, Any]:
         num_key_value_heads=raw["num_key_value_heads"],
         norm_eps=raw.get("rms_norm_eps", 1e-5),
         qk_norm=raw.get("qk_norm", True), bias=False, qk_bias=False,
-        tie_embeddings=True, attnres_block_size=raw["attnres_block_size"],
-        sw_blocks=raw["sw_blocks"],
-        attnres_sliding_window=True,
+        tie_embeddings=True,
+        attnres_block_size=2 if is_baseline else raw["attnres_block_size"],
+        sw_blocks=None if is_baseline else raw["sw_blocks"],
+        attnres_sliding_window=not is_baseline,
     )
-    result = build_vllm_config({"model_class_name": "LargeScaleARLoop"}, config, raw)
+    result = build_vllm_config(
+        {"model_class_name": "LargeScalePreNorm" if is_baseline else "LargeScaleARLoop"},
+        config,
+        raw,
+    )
+    if is_baseline:
+        result["arloop_residual_mode"] = "prenorm"
     if raw.get("num_hidden_layers", result["num_hidden_layers"]) != result["num_hidden_layers"]:
         raise ValueError("HF effective depth does not match physical_layers * loop_count")
     if raw.get("head_dim", result["head_dim"]) != result["head_dim"]:

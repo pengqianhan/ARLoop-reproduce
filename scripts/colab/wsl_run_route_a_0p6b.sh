@@ -50,10 +50,8 @@ run_model_eval() {
     --local-dir "$REPO_ROOT/results/reproduce_${out_slug}"
 }
 
-# Model 1: osunlp/ARLoop-0.6B (setup VM + full 8-benchmark evaluation)
-run_model_eval "osunlp/ARLoop-0.6B" "setup_and_full"
-
-# Model 2: osunlp/ARLoop-baseline-0.6B (PreNormLoop-0.6B, reuse VM & cached datasets)
-run_model_eval "osunlp/ARLoop-baseline-0.6B" "full"
+# Model 1 (osunlp/ARLoop-0.6B) already completed & synced to GCS (3.78 CU).
+# Model 2: osunlp/ARLoop-baseline-0.6B (PreNormLoop-0.6B)
+run_model_eval "osunlp/ARLoop-baseline-0.6B" "setup_and_full"
 
 echo "=== Priority 1 (ARLoop-0.6B & PreNormLoop-0.6B) Completed Successfully! ==="
