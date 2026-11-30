@@ -14,6 +14,7 @@ CONFIG_PATH = os.environ["ARLOOP_CONFIG_PATH"]
 RUN_NAME = os.environ["ARLOOP_RUN_NAME"]
 MAX_TOKENS = os.environ.get("ARLOOP_MAX_TOKENS", "2800000000")
 WARMUP_STEPS = os.environ.get("ARLOOP_WARMUP_STEPS", "250.0")
+EXIT_AT_STEP = os.environ.get("ARLOOP_EXIT_AT_STEP", "").strip()
 WANDB_API_KEY = os.environ.get("WANDB_API_KEY", "")
 
 
@@ -111,6 +112,7 @@ train_env = {
 if WANDB_API_KEY:
     train_env["WANDB_API_KEY"] = WANDB_API_KEY
 
+exit_arg = f"--exit_at_step {EXIT_AT_STEP}" if EXIT_AT_STEP else ""
 train_log = f"/content/{RUN_NAME}_train.log"
 run_with_heartbeat(
     f"""
@@ -127,7 +129,7 @@ run_with_heartbeat(
       --resume true \
       --save_wallclock_interval_seconds 1800 \
       --max_checkpoints_to_keep 2 \
-      --save_last_step true
+      --save_last_step true {exit_arg}
     """,
     train_log,
     extra_env=train_env,
