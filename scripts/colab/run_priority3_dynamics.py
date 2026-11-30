@@ -135,38 +135,51 @@ for row in ds:
     if len(buf) >= needed:
         break
 val_tensor = torch.tensor(buf[:needed], dtype=torch.long).view(num_seqs, seq_len)
+val_tensor_path = out_dir / "fineweb_val_128x4096.pt"
+torch.save(val_tensor, val_tensor_path)
 print(f"Prepared fixed validation tensor: {tuple(val_tensor.shape)} ({val_tensor.numel():,} tokens)", flush=True)
+
+ppl_helper = Path("/content/p3_ppl_one.py")
+ppl_helper.write_text(
+    '''import json, math, sys, torch
+from transformers import AutoModelForCausalLM
+model_id, rev, tensor_path, out_json = sys.argv[1:5]
+val_tensor = torch.load(tensor_path, map_location="cpu", weights_only=True)
+model = AutoModelForCausalLM.from_pretrained(model_id, revision=rev, trust_remote_code=True, dtype=torch.bfloat16).to("cuda").eval()
+loss_sum, total_toks, bs = 0.0, 0, 4
+seq_len = val_tensor.shape[1]
+with torch.inference_mode():
+    for i in range(0, val_tensor.shape[0], bs):
+        batch = val_tensor[i:i+bs].to("cuda")
+        out = model(input_ids=batch, labels=batch)
+        n = batch.shape[0] * (seq_len - 1)
+        loss_sum += float(out.loss.item()) * n
+        total_toks += n
+vl = loss_sum / total_toks
+open(out_json, "w").write(json.dumps({"val_loss": round(vl, 4), "val_ppl": round(math.exp(vl), 3)}))
+''',
+    encoding="utf-8",
+)
 
 summary = []
 for rev, tokens_b, stage in REVISIONS:
     print(f"\\n================ Evaluating {MODEL_ID} @ {rev} ({tokens_b}B, {stage}) ================", flush=True)
-    # A. Exact held-out FineWeb-Edu Validation Perplexity
-    model = AutoModelForCausalLM.from_pretrained(
-        MODEL_ID, revision=rev, trust_remote_code=True, dtype=torch.bfloat16
-    ).to("cuda").eval()
-    loss_sum = 0.0
-    total_toks = 0
-    bs = 4
-    with torch.inference_mode():
-        for i in range(0, num_seqs, bs):
-            batch = val_tensor[i : i + bs].to("cuda")
-            out = model(input_ids=batch, labels=batch)
-            n = batch.shape[0] * (seq_len - 1)
-            loss_sum += float(out.loss.item()) * n
-            total_toks += n
-    val_loss = loss_sum / total_toks
-    val_ppl = math.exp(val_loss)
+    # A. Exact held-out FineWeb-Edu Validation Perplexity in isolated subprocess (frees 100% VRAM on exit!)
+    ppl_json = out_dir / f"ppl_{rev}.json"
+    subprocess.run(
+        ["/content/ARLoop/.venv/bin/python", str(ppl_helper), MODEL_ID, rev, str(val_tensor_path), str(ppl_json)],
+        check=True,
+    )
+    ppl_res = json.loads(ppl_json.read_text(encoding="utf-8"))
+    val_loss, val_ppl = ppl_res["val_loss"], ppl_res["val_ppl"]
     print(f"[{rev}] FineWeb-Edu Val Loss = {val_loss:.4f} | Val PPL = {val_ppl:.2f}", flush=True)
-    del model
-    gc.collect()
-    torch.cuda.empty_cache()
 
     entry = {
         "revision": rev,
         "tokens_billions": tokens_b,
         "stage": stage,
-        "fineweb_val_loss": round(val_loss, 4),
-        "fineweb_val_ppl": round(val_ppl, 3),
+        "fineweb_val_loss": val_loss,
+        "fineweb_val_ppl": val_ppl,
     }
 
     # B. Downstream Emergence (GSM8K CoT, WinoGrande, OpenBookQA) — identical settings across all 6 revisions
@@ -177,7 +190,7 @@ for rev, tokens_b, stage in REVISIONS:
         "--model", MODEL_ID,
         "--revision", rev,
         "--tasks", "gsm8k_cot,winogrande,openbookqa",
-        "--gpu-memory-utilization", "0.88",
+        "--gpu-memory-utilization", "0.80",
         "--max-batch-size", "64",
         "--bootstrap-iters", "100",
         "--output", str(rev_out),
