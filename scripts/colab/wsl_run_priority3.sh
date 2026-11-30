@@ -16,9 +16,26 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "=== [1/4] Provisioning Colab $GPU_TYPE session '$SESSION_NAME' ==="
-"$COLAB_BIN" new -s "$SESSION_NAME" --gpu "$GPU_TYPE"
-"$COLAB_BIN" status -s "$SESSION_NAME" || true
+echo "=== [1/4] Provisioning Colab GPU session '$SESSION_NAME' (L4 preferred) ==="
+allocated=0
+for round in {1..6}; do
+  for candidate in "--gpu L4" "--gpu A100"; do
+    echo ">>> [Round $round/6] Trying: $candidate"
+    # shellcheck disable=SC2086
+    if "$COLAB_BIN" new -s "$SESSION_NAME" $candidate; then
+      echo ">>> Allocated '$SESSION_NAME' with spec: $candidate"
+      "$COLAB_BIN" status -s "$SESSION_NAME" || true
+      allocated=1
+      break 2
+    fi
+    sleep 5
+  done
+  sleep 15
+done
+if [[ "$allocated" -ne 1 ]]; then
+  echo "ERROR: Could not allocate GPU for Priority 3." >&2
+  exit 1
+fi
 
 echo "=== [2/4] Running Priority 3 ARLoop-1.2B 3-stage training dynamics ==="
 "$COLAB_BIN" exec -s "$SESSION_NAME" --timeout 0 \
