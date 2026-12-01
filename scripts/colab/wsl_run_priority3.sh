@@ -16,11 +16,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "=== [1/4] Provisioning Colab GPU session '$SESSION_NAME' (L4 preferred) ==="
+echo "=== [1/4] Provisioning Colab GPU session '$SESSION_NAME' (L4 / G4 / A100) ==="
 allocated=0
-for round in {1..6}; do
-  for candidate in "--gpu L4" "--gpu A100"; do
-    echo ">>> [Round $round/6] Trying: $candidate"
+for round in {1..3}; do
+  for candidate in "--gpu L4" "--gpu G4" "--gpu A100" "--gpu A100 --high-mem"; do
+    echo ">>> [Round $round/3] Trying: $candidate"
     # shellcheck disable=SC2086
     if "$COLAB_BIN" new -s "$SESSION_NAME" $candidate; then
       echo ">>> Allocated '$SESSION_NAME' with spec: $candidate"
@@ -28,9 +28,9 @@ for round in {1..6}; do
       allocated=1
       break 2
     fi
-    sleep 5
+    sleep 3
   done
-  sleep 15
+  sleep 10
 done
 if [[ "$allocated" -ne 1 ]]; then
   echo "ERROR: Could not allocate GPU for Priority 3." >&2
