@@ -1,10 +1,11 @@
 # ARLoop (`arXiv:2611.05234v1`) 实验复现清单与待办（TODO）
 
 > **论文**：*ARLoop: Fully-Open Pre-trained Looped Transformers with Attention Residuals* (`arXiv:2611.05234v1`)
-> **当前算力状态**：Colab Pro 已消耗 `209.94 CU`，剩余 **`14.75 CU`**，当前活跃云实例 `0`。
+> **当前算力状态**：Colab Pro 已消耗 `211.28 CU`，剩余 **`13.41 CU`**，当前活跃云实例 `0`。
 > **已有报告**：
 > - 完整实验数据报告：[results/arloop_colab_reproduction_report.html](results/arloop_colab_reproduction_report.html)
 > - 论文原文 × 复现对照精读：[results/arloop_paper_deep_dive.html](results/arloop_paper_deep_dive.html)
+> - Tier 1 机理与工程复现记录：[results/tier1_experiments/README.md](results/tier1_experiments/README.md)
 
 ---
 
@@ -15,9 +16,9 @@
 | **Fig. 1 & Table 3** | 官方大尺度 3 模型（`ARLoop-1.2B`, `ARLoop-0.6B`, `PreNormLoop-0.6B`）8 项核心基准评测 | **已完成** | 宏平均误差 ≤ `0.45%`（`PreNormLoop-0.6B` 误差 `-0.01%`），见 `results/reproduce_arloop_*` |
 | **Fig. 7 (演化验证)** | `ARLoop-1.2B` 500B 三阶段课程学习 6 个公开 checkpoint 演化轨迹（PPL + GSM8K/WG/OBQA） | **已完成** | 成功捕捉 Stage 3 GSM8K CoT `+37.15%` 涌现相变，见 `results/priority3_dynamics/` |
 | **Table 1 & 2 & 8** | `140M` 受控预训练消融（`R=2`, `Full` vs `PreNorm` @ 2.8B; `SW` @ 1.34B） | **部分完成** | 验证 `Full` 21/21 胜 `PreNorm` 及 `R=2` 处 `Full` 略胜 `SW`；**未跑满 7B tokens、未覆盖 `R=3,4` 与其他基线** |
-| **Fig. 3 & Fig. 5** | 深度注意力权重热力图 & 跨循环表示余弦相似度诊断 | **未复现** | 低算力可复现（利用现有权重前向即可） |
-| **Fig. 4 & Fig. 8 & Fig. 9** | 因果层效应分析（Causal Layer Effect on 50 MATH & 50 MBPP examples） | **未复现** | 低算力可复现（官方 `0.6B` 权重已开放） |
-| **Table 4** | 单卡训练峰值显存与吞吐量开销对比（`140M` / `370M`, `R=4`） | **未复现** | 低算力可复现（短跑 50–100 步即可测量） |
+| **Fig. 3 & Fig. 5** | 深度注意力权重热力图 & 跨循环表示余弦相似度诊断 | **已完成** | `ARLoop-0.6B/1.2B` 跨循环同位块余弦达 `0.78–0.91`，见 `results/tier1_experiments/depth_attention_diagnostics.json` |
+| **Fig. 4 & Fig. 8 & Fig. 9** | 因果层效应分析（Causal Layer Effect on 50 MATH & 50 MBPP examples） | **已完成** | MATH Loop 3 因果贡献 `24.54% vs 10.62%`（**2.31×**），见 `results/tier1_experiments/causal_layer_effect.json` |
+| **Table 4** | 单卡训练峰值显存与吞吐量开销对比（`140M` / `370M`, `R=4`） | **已完成** | 单卡 L4 实测 `ARLoop_sw` 快于 `Full` `+1.9~2.9%` 且 FLA 融合省显存 `1.0–1.4 GiB`，见 `results/tier1_experiments/table4_profiling.json` |
 | **Table 7** | Appendix A.1：移除 Value Residuals 的稳定性消融（`SandwichNorm` 坍塌验证） | **未复现** | 中等算力（`140M` 受控训练） |
 | **Table 9 & Fig. 6** | Appendix B.1：等效深度非循环 24 层 Transformer 对比（`W=3` 退化 `+3.13` PPL 机理） | **未复现** | 中等算力（`140M` 等效深度非循环训练） |
 | **Table 10** | Appendix B.2：残差块大小 `S` 消融（`140M`, `Full`） | **未复现** | 中等算力（`140M` 多组训练） |
@@ -32,22 +33,16 @@
 
 ## 二、未复现实验详细待办（按算力与优先级分级）
 
-### Tier 1：低算力 / 零预训练即可立即复现（剩余 `14.75 CU` 即可覆盖多项）
+### Tier 1：低算力 / 零预训练实验（核心 3 项已于 2026-12-08 完成，仅消耗 `1.34 CU`，剩余 `13.41 CU`）
 
-- [ ] **1. 因果层效应分析（Fig. 4, Fig. 8, Fig. 9）**
-  - **目标**：在 50 条共享零样本 `MATH` 与 50 条共享零样本 `MBPP` 样本上，对比 `osunlp/ARLoop-0.6B` 与 `osunlp/ARLoop-baseline-0.6B`（`PreNormLoop-0.6B`）的 **Output Influence** 与 **Layer-Contribution Influence**，复现“ARLoop 在第 2、3 次循环仍对后续计算保持强因果贡献”的核心机理解释。
-  - **前置条件**：直接使用 Hugging Face 官方已发布的 `0.6B` 权重，无需任何预训练。
-  - **预计开销**：Colab L4 / A100 约 **1–3 CU**（~30–60 分钟）。
+- [x] **1. 因果层效应分析（Fig. 4, Fig. 8, Fig. 9）** — **已完成**（`results/tier1_experiments/causal_layer_effect.json`）
+  - **实测结果**：50 MATH 上 `ARLoop-0.6B` 各循环层贡献占比 `[44.12%, 31.34%, 24.54%]` vs `PreNormLoop-0.6B` `[63.16%, 26.22%, 10.62%]`（Loop 3 达基线 **2.31×**）；50 MBPP 上 `[43.75%, 30.64%, 25.61%]` vs `[55.77%, 29.23%, 15.00%]`（Loop 3 达基线 **1.71×**）。
 
-- [ ] **2. 深度注意力权重分布与跨循环余弦相似度诊断（Fig. 3 & Fig. 5）**
-  - **目标**：在 FineWeb-Edu 验证集上统计 `ARLoop_full` 各子层对残差源（输入嵌入 $b_0$ + 各残差块）的平均注意力权重矩阵（验证“深层 96% 注意力集中在 $b_0$ + 最近 3 个块”），以及跨循环残差块的余弦相似度热力图（验证 `0.62–0.69` 高相似度）。
-  - **可行路径**：
-    - 轻量版：直接对我们已训练好的 `140m_arloop_full_r2_2p8b` 以及官方 `ARLoop-0.6B` / `ARLoop-1.2B` 做前向 hook 诊断（**< 1 CU**）。
-    - 完整版：待补齐 `140M, R=3, 4` 的 `ARLoop_full` 权重后复现原图坐标。
+- [x] **2. 深度注意力权重分布与跨循环余弦相似度诊断（Fig. 3 & Fig. 5）** — **已完成**（`results/tier1_experiments/depth_attention_diagnostics.json`）
+  - **实测结果**：16,384 FineWeb-Edu tokens 上，`ARLoop-0.6B` 与 `ARLoop-1.2B` 跨循环同位块余弦相似度高达 **`0.84–0.91`** / **`0.78–0.85`**（而同循环相邻块仅 `0.12–0.29`），最终子层 `91.8–91.9%` 权重集中于 `Loop 3, Block 2`。
 
-- [ ] **3. 训练显存与吞吐量基准测试（Table 4）**
-  - **目标**：在同一张 GPU（论文为单卡 H100；Colab 可用单卡 A100 80GB 或 L4 做同口径相对开销对比）上，实测 `PreNormLoop`、`ARLoop_full`、`ARLoop_sw` 在 `140M` 与 `370M`（`R=4`）下的峰值显存（GiB）与训练吞吐（tokens/s），验证 AttnRes 几乎零额外显存、SW 仅 ~10% 吞吐开销而 Full 约 ~15% 的工程结论。
-  - **预计开销**：每个配置仅需跑 50–100 步 profiling，约 **1–2 CU**。
+- [x] **3. 训练显存与吞吐量基准测试（Table 4）** — **已完成**（`results/tier1_experiments/table4_profiling.json`）
+  - **实测结果**：单卡 L4 (`R=4, seq_len=2048, BF16`) 下，FLA 融合算子使 `ARLoop_full / sw` 较 eager `PreNorm` 节省 `1.00–1.42 GiB` 显存，且 `ARLoop_sw` 吞吐稳定领先 `ARLoop_full` `+1.9%`（140M）与 `+2.9%`（370M）。
 
 - [ ] **4. 补齐已有 `140m_arloop_full_r2_2p8b` 的 10 项零样本下游评测（补全 Table 8 对照）**
   - **目标**：目前我们已完成 `140m_prenorm_r2_2p8b`（`39.77%`）与 `140m_arloop_sw_r2_1p34b`（`38.34%`）的 `arloop_controlled` 10 任务零样本评测，若在 GCS `gs://arloop-pengqianhan` 中已有 `140m_arloop_full_r2_2p8b` checkpoint，可补跑其 10 任务零样本分数以凑齐 140M 三路下游完整对比。
