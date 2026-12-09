@@ -1,11 +1,12 @@
 # ARLoop (`arXiv:2611.05234v1`) 实验复现清单与待办（TODO）
 
 > **论文**：*ARLoop: Fully-Open Pre-trained Looped Transformers with Attention Residuals* (`arXiv:2611.05234v1`)
-> **当前算力状态**：Colab Pro 已消耗 `211.28 CU`，剩余 **`13.41 CU`**，当前活跃云实例 `0`。
+> **当前算力状态**：Colab Pro 已消耗 `217.81 CU`，剩余 **`6.88 CU`**，当前活跃云实例 `0`。
 > **已有报告**：
 > - 完整实验数据报告：[results/arloop_colab_reproduction_report.html](results/arloop_colab_reproduction_report.html)
 > - 论文原文 × 复现对照精读：[results/arloop_paper_deep_dive.html](results/arloop_paper_deep_dive.html)
 > - Tier 1 机理与工程复现记录：[results/tier1_experiments/README.md](results/tier1_experiments/README.md)
+> - 方案 A（Fig. 10 外推 + Qwen3.5-2B 复测）记录：[results/plan_a_experiments/README.md](results/plan_a_experiments/README.md)
 
 ---
 
@@ -23,7 +24,7 @@
 | **Table 9 & Fig. 6** | Appendix B.1：等效深度非循环 24 层 Transformer 对比（`W=3` 退化 `+3.13` PPL 机理） | **未复现** | 中等算力（`140M` 等效深度非循环训练） |
 | **Table 10** | Appendix B.2：残差块大小 `S` 消融（`140M`, `Full`） | **未复现** | 中等算力（`140M` 多组训练） |
 | **Table 11** | Appendix B.2：滑动窗口大小 `W` 消融（`140M`, `S=6`, `W ∈ {1..5, Full}`） | **未复现** | 中等算力（`140M` 多组训练） |
-| **Table 15 & Fig. 10** | Appendix E：固定循环 vs. 动态泊松循环训练 & 推理期外推 `R=5..8` 平台期 | **未复现** | 中等算力（`140M` 动态循环训练 + 推理外推） |
+| **Table 15 & Fig. 10** | Appendix E / D.2：固定循环 vs. 动态泊松循环训练 & 推理期外推 `R=1..6` | **部分完成** | 已完成官方 `0.6B/1.2B/PreNorm` 推理期 `R=1..6` 截断与外推（见 `results/plan_a_experiments/`）；动态泊松训练待补 |
 | **Table 1, 2, 8, 9, 15 (370M)** | `370M` 规模全套受控预训练（15B tokens / 模型） | **未复现** | 高算力需求（单模型 > 300 CU） |
 | **Table 3 (从零预训练)** | `0.6B`（300B tokens）与 `1.2B`（500B tokens）从零预训练 | **未复现** | 超高算力需求（需多卡 H100 集群） |
 
@@ -48,9 +49,9 @@
   - **目标**：目前我们已完成 `140m_prenorm_r2_2p8b`（`39.77%`）与 `140m_arloop_sw_r2_1p34b`（`38.34%`）的 `arloop_controlled` 10 任务零样本评测，若在 GCS `gs://arloop-pengqianhan` 中已有 `140m_arloop_full_r2_2p8b` checkpoint，可补跑其 10 任务零样本分数以凑齐 140M 三路下游完整对比。
   - **预计开销**：Colab L4 约 **1–1.5 CU**。
 
-- [ ] **5. Table 3 外部开源基线模型同环境复测（可选）**
-  - **目标**：如需要求 100% 脱离论文表格数字，可在本仓库同一套 `lm-evaluation-harness` + `evalplus` + `vLLM` 环境下重跑 `Qwen3-0.6B`、`Qwen3.5-2B`、`Huginn-3.5B`、`Ouro-1.4B` 等公开对照模型。
-  - **预计开销**：视所选模型数量而定，单个 0.6B–2B 模型在 L4 上约 **3–6 CU**。
+- [x] **5. Table 3 外部开源基线模型同环境复测（`Qwen/Qwen3.5-2B-Base` 已完成）**
+  - **实测结果**：在 100% 相同 vLLM + lm-eval + EvalPlus 流水线下完成论文头号对手 `Qwen/Qwen3.5-2B-Base` 全部 8 项基准评测：宏平均 **`50.96%`** vs 论文 `50.60%`（HumanEval `32.90%` 零误差匹配），独立证实 `ARLoop-1.2B`（`53.10%`）净胜 **`+2.14%`**（见 `results/plan_a_experiments/`）。
+  - *其余外部模型（`Huginn-3.5B`、`Ouro-1.4B` 等）按需可选。*
 
 ---
 
