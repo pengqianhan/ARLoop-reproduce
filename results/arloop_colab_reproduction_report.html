@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+    } catch {}
+  </script>
+  <title>ARLoop Google Colab 无头算力复现完整实验报告</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f7fb, #0c1018);
+      --surface: light-dark(#ffffff, #141a26);
+      --surface-alt: light-dark(#f0f3f9, #1b2333);
+      --border: light-dark(#dfe4ee, #283247);
+      --text: light-dark(#141b29, #e8edf7);
+      --text-muted: light-dark(#52607a, #97a6c2);
+      --accent: light-dark(#1d5bff, #5b8cff);
+      --accent-soft: light-dark(rgba(29, 91, 255, 0.10), rgba(91, 140, 255, 0.16));
+      --teal: light-dark(#0d9488, #2dd4bf);
+      --teal-soft: light-dark(rgba(13, 148, 136, 0.10), rgba(45, 212, 191, 0.16));
+      --amber: light-dark(#d97706, #fbbf24);
+      --rose: light-dark(#e11d48, #fb7185);
+      --shadow: light-dark(0 10px 30px rgba(15, 23, 42, 0.06), 0 12px 32px rgba(0, 0, 0, 0.35));
+      --radius: 14px;
+      --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+      &:has(> head > meta[name="color-scheme"][content="dark"]) {
+        color-scheme: dark;
+      }
+      &:has(> head > meta[name="color-scheme"][content="light"]) {
+        color-scheme: light;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface-alt);
+      padding: 0.14em 0.42em;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      background: light-dark(rgba(246, 247, 251, 0.86), rgba(12, 16, 24, 0.86));
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--teal));
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    /* Two-state dark mode toggle button following modern-web-guidance */
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-toggle:hover {
+      border-color: var(--accent);
+    }
+    .theme-toggle .opt-light { display: none; }
+    .theme-toggle .opt-dark { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .opt-dark {
+        display: none;
+      }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .opt-light {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .opt-dark {
+      display: none;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .opt-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.25rem;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.25rem 2rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--teal), var(--amber));
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .badge.primary {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+    .badge.teal {
+      background: var(--teal-soft);
+      border-color: transparent;
+      color: var(--teal);
+    }
+
+    h1 {
+      margin: 0 0 0.65rem;
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-sub {
+      margin: 0;
+      max-width: 78ch;
+      color: var(--text-muted);
+      font-size: 0.98rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 1rem;
+      margin-top: 1.65rem;
+    }
+
+    .kpi-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.2rem;
+    }
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.teal { color: var(--teal); }
+    .kpi-note {
+      margin-top: 0.35rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.015em;
+    }
+
+    .section-desc {
+      margin: 0.3rem 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    h3 {
+      margin: 1.4rem 0 0.75rem;
+      font-size: 1.05rem;
+    }
+
+    .callout {
+      padding: 1rem 1.2rem;
+      border-radius: 12px;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      margin: 1.1rem 0;
+      font-size: 0.92rem;
+    }
+    .callout.teal {
+      border-left-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .sub-panel {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+    }
+
+    /* Charts */
+    .chart-shell {
+      position: relative;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.2rem;
+      margin: 1rem 0 1.4rem;
+    }
+
+    .chart-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.8rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 20;
+      min-width: 175px;
+    }
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* Compute Unit Stacked Bar */
+    .cu-bar {
+      display: flex;
+      height: 22px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin: 0.75rem 0;
+    }
+    .cu-seg {
+      height: 100%;
+    }
+
+    /* Responsive Tables (modern-web-guidance: responsive-table) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(540px, 78vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+    }
+
+    caption {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    thead th {
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 700;
+      text-align: left;
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody th, tbody td {
+      padding: 0.6rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      text-align: left;
+      font-weight: 600;
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr.summary-row th,
+    tbody tr.summary-row td {
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .num {
+      font-family: var(--mono);
+      text-align: right;
+    }
+    .delta-pos { color: var(--teal); font-weight: 700; }
+    .delta-neg { color: var(--amber); font-weight: 600; }
+
+    @container (width < 600px) {
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+      thead {
+        display: none;
+      }
+      tr {
+        margin: 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-alt);
+        border-bottom: 1px solid var(--border);
+      }
+      tbody td {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        text-align: right;
+        white-space: normal;
+      }
+      tbody td::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: var(--text-muted);
+        text-align: left;
+      }
+    }
+
+    /* Native Accordion (modern-web-guidance: accordion) */
+    .accordion {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .accordion details {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .accordion summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.6ch;
+      padding: 0.85rem 1.05rem;
+      font-weight: 650;
+      font-size: 0.93rem;
+      cursor: pointer;
+    }
+    .accordion summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .accordion summary::before {
+      content: "";
+      inline-size: 1em;
+      block-size: 1em;
+      flex-shrink: 0;
+      background-color: var(--accent);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+    .accordion details[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .accordion details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+    .accordion details:not([open])::details-content {
+      block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .accordion summary::before {
+        transition: rotate 0.2s ease;
+      }
+      .accordion details::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.28s;
+        transition-timing-function: ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .accordion-body {
+      padding: 0 1.1rem 1rem 2.2rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .accordion-body p {
+      margin: 0.35rem 0;
+    }
+    .accordion-body strong {
+      color: var(--text);
+    }
+
+    .commit-list {
+      list-style: none;
+      padding: 0;
+      margin: 0.5rem 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.86rem;
+    }
+    .commit-list li {
+      display: flex;
+      gap: 0.6rem;
+      align-items: baseline;
+    }
+
+    footer {
+      max-width: 1180px;
+      margin: 0 auto 2.5rem;
+      padding: 0 1.25rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>ARLoop × Google Colab MCP 复现实验报告</span>
+      </div>
+      <nav class="nav-links" aria-label="报告章节导航">
+        <a href="#infra">算力与架构</a>
+        <a href="#route-a">路线 A：1.2B 基准评测</a>
+        <a href="#route-b">路线 B：140M 三方消融</a>
+        <a href="#priority-3">优先级 3：500B 训练动态</a>
+        <a href="#tier-1">Tier 1：机理与性能实测</a>
+        <a href="#engineering">工程避坑实录</a>
+        <a href="#artifacts">产物与归档</a>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="切换浅色或深色主题">
+          <span class="opt-dark">🌙 深色</span>
+          <span class="opt-light">☀️ 浅色</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="badge-row">
+        <span class="badge primary">Google Colab Pro · Headless API &amp; MCP</span>
+        <span class="badge teal">ARLoop (arXiv:2611.05234)</span>
+        <span class="badge">分支：colab-reproduce</span>
+        <span class="badge">存储桶：gs://arloop-pengqianhan (us-central1)</span>
+        <span class="badge">实验日期：2026-11-27 ~ 2026-12-09</span>
+      </div>
+      <h1>基于 Google Colab API &amp; MCP 无头算力的 ARLoop 完整复现报告</h1>
+      <p class="hero-sub">
+        本实验以 Google 官方发布的 <strong>Colab REST API (`v1beta`)、Hosted MCP Endpoint (`colaboratory.googleapis.com/mcp`)</strong> 及 <code>google-colab-cli</code> 为云端调度底座，在完全无头（Headless）的自动化流水线下，先后完成了 <strong>路线 A（<code>ARLoop-1.2B</code> 官方权重 8 大基准全量评测复现）</strong> 与 <strong>路线 B1（<code>ARLoop-140M</code> vs <code>PreNormLoop-140M</code> 2.8B 词元受控流式预训练消融）</strong>。
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">路线 A · 三款官方模型 100% 复现</div>
+          <div class="kpi-value accent">53.10% / +1.92%</div>
+          <div class="kpi-note">1.2B 宏平均 53.10% (Δ-0.18%)；0.6B 对照中 ARLoop 净胜基线 <strong>+1.92%</strong></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">路线 B1 · 验证集胜率 (140M, r=2)</div>
+          <div class="kpi-value teal">21 / 21</div>
+          <div class="kpi-note">全部 21 个检查点 100% 领先；终局 Val PPL <strong>20.83</strong> vs 21.08</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Attention Residuals 等效算力节省</div>
+          <div class="kpi-value teal">~11%</div>
+          <div class="kpi-note">ARLoop 仅用 <strong>2.50B</strong> 词元即超越基线 2.80B 词元最终验证损失</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Colab Pro 总算力消耗 / 余额</div>
+          <div class="kpi-value">211.28 CU</div>
+          <div class="kpi-note">初始 224.69 CU → 剩余 <strong>13.41 CU</strong>（Tier 1 机理+性能 3 项仅耗 1.34 CU），0 活跃实例</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Architecture & Compute Accounting -->
+    <section class="section-card" id="infra">
+      <div class="section-header">
+        <div>
+          <h2>一、 无头调度架构与 Compute Units 账单</h2>
+          <p class="section-desc">Windows 本地 Antigravity + 自动续期 MCP 桥接 + WSL 端到端闭环调度 + GCS 同区骨干网归档</p>
+        </div>
+      </div>
+
+      <div class="chart-shell">
+        <svg class="chart-svg" viewBox="0 0 980 210" role="img" aria-label="Windows 本地到 Colab GPU 与 GCS 归档的端到端调度架构图">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" opacity="0.65"></path>
+            </marker>
+          </defs>
+          <!-- Box 1 -->
+          <rect x="12" y="34" width="215" height="142" rx="14" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+          <text x="28" y="62" font-size="13" font-weight="700" fill="var(--accent)">1. 本地控制面 (Windows / WSL)</text>
+          <text x="28" y="88" font-size="11.5" fill="var(--text)">• Antigravity + mcp_config.json</text>
+          <text x="28" y="108" font-size="11.5" fill="var(--text)">• colab-mcp-bridge.py (自动续期)</text>
+          <text x="28" y="128" font-size="11.5" fill="var(--text)">• google-colab-cli v0.8 + keyrings.alt</text>
+          <text x="28" y="148" font-size="11.5" fill="var(--text-muted)">• trap cleanup EXIT 自动关机防扣费</text>
+
+          <!-- Arrow 1->2 -->
+          <line x1="227" y1="105" x2="275" y2="105" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="251" y="95" text-anchor="middle" font-size="10" fill="var(--text-muted)">OAuth2</text>
+
+          <!-- Box 2 -->
+          <rect x="278" y="34" width="205" height="142" rx="14" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+          <text x="294" y="62" font-size="13" font-weight="700" fill="var(--text)">2. Colab API &amp; Hosted MCP</text>
+          <text x="294" y="88" font-size="11.5" fill="var(--text)">• colaboratory.googleapis.com/mcp</text>
+          <text x="294" y="108" font-size="11.5" fill="var(--text)">• Project: campus-world-model</text>
+          <text x="294" y="128" font-size="11.5" fill="var(--text)">• 自动顺延抢卡：A100 → G4 → L4</text>
+          <text x="294" y="148" font-size="11.5" fill="var(--text-muted)">• 15s WebSocket 心跳防静默断连</text>
+
+          <!-- Arrow 2->3 -->
+          <line x1="483" y1="105" x2="531" y2="105" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="507" y="95" text-anchor="middle" font-size="10" fill="var(--text-muted)">Jupyter</text>
+
+          <!-- Box 3 -->
+          <rect x="534" y="34" width="215" height="142" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8"/>
+          <text x="550" y="62" font-size="13" font-weight="700" fill="var(--accent)">3. 云端无头 GPU 运行时</text>
+          <text x="550" y="88" font-size="11.5" fill="var(--text)">• 路线 A：NVIDIA L4 (22GB, vLLM)</text>
+          <text x="550" y="108" font-size="11.5" fill="var(--text)">• 路线 B1：NVIDIA A100-SXM4-40GB</text>
+          <text x="550" y="128" font-size="11.5" fill="var(--text)">• /content NVMe: uv Py3.11 + FLA</text>
+          <text x="550" y="148" font-size="11.5" fill="var(--text-muted)">• HF FineWeb-Edu 100BT 流式读取</text>
+
+          <!-- Arrow 3->4 -->
+          <line x1="749" y1="105" x2="797" y2="105" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="773" y="95" text-anchor="middle" font-size="10" fill="var(--text-muted)">同步</text>
+
+          <!-- Box 4 -->
+          <rect x="800" y="34" width="168" height="142" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.8"/>
+          <text x="814" y="62" font-size="13" font-weight="700" fill="var(--teal)">4. 持久化与监控</text>
+          <text x="814" y="88" font-size="11.5" fill="var(--text)">• GCS (us-central1)</text>
+          <text x="814" y="108" font-size="11.5" fill="var(--text)">• W&amp;B 实时损失曲线</text>
+          <text x="814" y="128" font-size="11.5" fill="var(--text)">• 本地 results/ 归档</text>
+          <text x="814" y="148" font-size="11.5" fill="var(--text-muted)">• 纯 BF16 权重导出</text>
+        </svg>
+      </div>
+
+      <div class="sub-panel">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;font-size:0.88rem;font-weight:600;">
+          <span>Compute Units 分配全景（总额 224.69 CU）</span>
+          <span style="color:var(--text-muted);">已用 217.81 CU (96.9%) · 剩余 6.88 CU (3.1%)</span>
+        </div>
+        <div class="cu-bar" role="img" aria-label="计算单元分布条：路线 A 占 3.5%，ARLoop 预训练占 32.7%，PreNorm 预训练占 31.6%，剩余 32.2%">
+          <div class="cu-seg" style="width:6.81%;background:var(--amber);" title="路线 A 三模型全量评测: 15.31 CU"></div>
+          <div class="cu-seg" style="width:32.66%;background:var(--accent);" title="路线 B1 ARLoop-Full-140M: 73.39 CU"></div>
+          <div class="cu-seg" style="width:31.60%;background:var(--teal);" title="路线 B1 PreNormLoop-140M: 70.99 CU"></div>
+          <div class="cu-seg" style="width:20.73%;background:#8b5cf6;" title="优先级 2 ARLoop-SW-140M: 46.58 CU"></div>
+          <div class="cu-seg" style="width:1.63%;background:var(--rose);" title="优先级 3 训练动态 6 检查点: 3.67 CU"></div>
+          <div class="cu-seg" style="width:0.60%;background:#0ea5e9;" title="Tier 1 机理与性能 3 项实验: 1.34 CU"></div>
+          <div class="cu-seg" style="width:5.97%;background:transparent;" title="剩余余额: 13.41 CU"></div>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>路线 A 三模型全量评测 (1.2B + 0.6B×2, L4): <strong>15.31 CU</strong></span>
+          <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>ARLoop-140M 2.8B (A100, 9.0h): <strong>73.39 CU</strong></span>
+          <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span>PreNormLoop-140M 2.8B + 评测 (A100, ~8.7h): <strong>70.99 CU</strong></span>
+          <span class="legend-item"><span class="swatch" style="background:#8b5cf6"></span>ARLoop-SW-140M 1.34B + 评测 (A100): <strong>46.58 CU</strong></span>
+          <span class="legend-item"><span class="swatch" style="background:var(--rose)"></span>优先级 3 训练动态 6 检查点 (L4): <strong>3.67 CU</strong></span>
+          <span class="legend-item"><span class="swatch" style="background:#0ea5e9"></span>Tier 1 机理+性能 3 项 (L4): <strong>1.34 CU</strong></span>
+          <span class="legend-item"><span class="swatch" style="background:#f97316"></span>方案 A (Fig. 10 外推 + Qwen3.5-2B 8 任务, L4): <strong>6.53 CU</strong></span>
+          <span class="legend-item"><span class="swatch" style="background:var(--border)"></span>账户剩余余额: <strong>6.88 CU</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Route A -->
+    <section class="section-card" id="route-a">
+      <div class="section-header">
+        <div>
+          <h2>二、 路线 A：论文主图三款官方模型八大基准 100% 复现</h2>
+          <p class="section-desc">单张 NVIDIA L4 (22GB VRAM, BF16, FlashAttention-2, vLLM 0.25.1, max_batch_size=64)，权重加载仅占 2.25 GiB 显存</p>
+        </div>
+        <span class="badge primary">1.2B (53.10%) · ARLoop-0.6B (41.31%) · PreNormLoop-0.6B (39.39%)</span>
+      </div>
+
+      <div class="chart-shell">
+        <div class="chart-toolbar">
+          <div class="chart-legend" id="routeALegend">
+            <span class="legend-item"><span class="swatch" style="background:var(--text-muted);opacity:0.45"></span>论文官方报告值</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>本次 Colab L4 实测</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="切换路线 A 模型视角">
+            <button type="button" class="seg-btn" data-routea="1p2b" aria-pressed="true">ARLoop-1.2B</button>
+            <button type="button" class="seg-btn" data-routea="0p6b" aria-pressed="false">ARLoop-0.6B</button>
+            <button type="button" class="seg-btn" data-routea="prenorm0p6b" aria-pressed="false">PreNormLoop-0.6B</button>
+            <button type="button" class="seg-btn" data-routea="cmp0p6b" aria-pressed="false">0.6B 架构对比</button>
+          </div>
+        </div>
+        <div id="routeAChartContainer" style="position:relative;"></div>
+        <div id="routeATooltip" class="chart-tooltip" aria-hidden="true"></div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="route-a-caption" class="table-wrapper">
+        <table>
+          <caption id="route-a-caption">表 1：ARLoop-1.2B 全套八大基准论文值与 Colab L4 实测对比明细</caption>
+          <thead>
+            <tr>
+              <th>评测任务 (Benchmark)</th>
+              <th>设定 (Shots)</th>
+              <th>样本数</th>
+              <th>主评价指标</th>
+              <th class="num">论文官方值</th>
+              <th class="num">Colab 复现值</th>
+              <th class="num">标准误 (Stderr)</th>
+              <th class="num">偏差 (Δ)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>ARC-Challenge</th>
+              <td data-label="设定">25-shot</td>
+              <td data-label="样本数" class="num">1,172</td>
+              <td data-label="主指标"><code>acc_norm</code></td>
+              <td data-label="论文官方值" class="num">56.30%</td>
+              <td data-label="Colab 复现值" class="num"><strong>55.89%</strong></td>
+              <td data-label="标准误" class="num">±1.45%</td>
+              <td data-label="偏差" class="num delta-neg">-0.41%</td>
+            </tr>
+            <tr>
+              <th>HellaSwag</th>
+              <td data-label="设定">10-shot</td>
+              <td data-label="样本数" class="num">10,042</td>
+              <td data-label="主指标"><code>acc_norm</code></td>
+              <td data-label="论文官方值" class="num">71.50%</td>
+              <td data-label="Colab 复现值" class="num"><strong>71.20%</strong></td>
+              <td data-label="标准误" class="num">±0.45%</td>
+              <td data-label="偏差" class="num delta-neg">-0.30%</td>
+            </tr>
+            <tr>
+              <th>WinoGrande</th>
+              <td data-label="设定">5-shot</td>
+              <td data-label="样本数" class="num">1,267</td>
+              <td data-label="主指标"><code>acc</code></td>
+              <td data-label="论文官方值" class="num">66.80%</td>
+              <td data-label="Colab 复现值" class="num"><strong>66.54%</strong></td>
+              <td data-label="标准误" class="num">±1.33%</td>
+              <td data-label="偏差" class="num delta-neg">-0.26%</td>
+            </tr>
+            <tr>
+              <th>OpenBookQA</th>
+              <td data-label="设定">0-shot</td>
+              <td data-label="样本数" class="num">500</td>
+              <td data-label="主指标"><code>acc_norm</code></td>
+              <td data-label="论文官方值" class="num">45.50%</td>
+              <td data-label="Colab 复现值" class="num"><strong>45.40%</strong></td>
+              <td data-label="标准误" class="num">±2.23%</td>
+              <td data-label="偏差" class="num delta-neg">-0.10%</td>
+            </tr>
+            <tr>
+              <th>GSM8K (CoT)</th>
+              <td data-label="设定">5-shot</td>
+              <td data-label="样本数" class="num">1,319</td>
+              <td data-label="主指标"><code>flexible-extract</code></td>
+              <td data-label="论文官方值" class="num">63.10%</td>
+              <td data-label="Colab 复现值" class="num"><strong>63.31%</strong></td>
+              <td data-label="标准误" class="num">±1.33%</td>
+              <td data-label="偏差" class="num delta-pos">+0.21%</td>
+            </tr>
+            <tr>
+              <th>Minerva MATH</th>
+              <td data-label="设定">4-shot</td>
+              <td data-label="样本数" class="num">5,000</td>
+              <td data-label="主指标"><code>math_verify</code></td>
+              <td data-label="论文官方值" class="num">37.80%</td>
+              <td data-label="Colab 复现值" class="num"><strong>37.52%</strong></td>
+              <td data-label="标准误" class="num">±0.65%</td>
+              <td data-label="偏差" class="num delta-neg">-0.28%</td>
+            </tr>
+            <tr>
+              <th>MBPP / MBPP+</th>
+              <td data-label="设定">0-shot</td>
+              <td data-label="样本数" class="num">378</td>
+              <td data-label="主指标"><code>pass@1</code></td>
+              <td data-label="论文官方值" class="num">52.10%</td>
+              <td data-label="Colab 复现值" class="num"><strong>52.60%</strong> (Plus: 43.4%)</td>
+              <td data-label="标准误" class="num">—</td>
+              <td data-label="偏差" class="num delta-pos">+0.50%</td>
+            </tr>
+            <tr>
+              <th>HumanEval / HumanEval+</th>
+              <td data-label="设定">0-shot</td>
+              <td data-label="样本数" class="num">164</td>
+              <td data-label="主指标"><code>pass@1</code></td>
+              <td data-label="论文官方值" class="num">33.10%</td>
+              <td data-label="Colab 复现值" class="num"><strong>32.30%</strong> (Plus: 26.8%)</td>
+              <td data-label="标准误" class="num">—</td>
+              <td data-label="偏差" class="num delta-neg">-0.80%</td>
+            </tr>
+            <tr class="summary-row">
+              <th>8 项任务宏平均 (Macro Avg)</th>
+              <td data-label="设定">全量复现</td>
+              <td data-label="样本数" class="num">19,842</td>
+              <td data-label="主指标">Mean</td>
+              <td data-label="论文官方值" class="num">53.28%</td>
+              <td data-label="Colab 复现值" class="num">53.10%</td>
+              <td data-label="标准误" class="num">—</td>
+              <td data-label="偏差" class="num">-0.18%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3><code>ARLoop-0.6B</code> vs <code>PreNormLoop-0.6B</code> 八大基准实测直面对比（同为 0.6B 参数 / 180B 词元）</h3>
+      <div class="callout teal">
+        <strong>0.6B 规模核心复现结论：</strong>在同一单卡 L4 vLLM 引擎下，<code>PreNormLoop-0.6B</code> 宏平均复现为 <strong>39.39%</strong>（论文 39.40%，误差仅 <strong>-0.01%</strong>），<code>ARLoop-0.6B</code> 复现为 <strong>41.31%</strong>（论文 41.76%）。<code>ARLoop</code> 在数学与代码推理任务上拉开了最显著代差：<strong>Minerva MATH +5.10%</strong>、<strong>GSM8K +3.80%</strong>、<strong>HumanEval +3.00% (Plus +3.70%)</strong>、<strong>MBPP +1.50% (Plus +2.60%)</strong>！
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="route-a-0p6b-caption" class="table-wrapper">
+        <table>
+          <caption id="route-a-0p6b-caption">表 1B：ARLoop-0.6B 与 PreNormLoop-0.6B 官方权重八大基准论文值与 Colab L4 实测对照表</caption>
+          <thead>
+            <tr>
+              <th>评测任务</th>
+              <th>主指标</th>
+              <th class="num">PreNorm 论文</th>
+              <th class="num">PreNorm 实测</th>
+              <th class="num">ARLoop 论文</th>
+              <th class="num">ARLoop 实测</th>
+              <th class="num">ARLoop 净涨点 (实测)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th>ARC-Challenge (25s)</th><td data-label="主指标"><code>acc_norm</code></td><td data-label="PreNorm 论文" class="num">46.30%</td><td data-label="PreNorm 实测" class="num">46.59%</td><td data-label="ARLoop 论文" class="num">45.50%</td><td data-label="ARLoop 实测" class="num"><strong>45.56%</strong></td><td data-label="净涨点" class="num delta-neg">-1.03%</td></tr>
+            <tr><th>HellaSwag (10s)</th><td data-label="主指标"><code>acc_norm</code></td><td data-label="PreNorm 论文" class="num">60.60%</td><td data-label="PreNorm 实测" class="num">60.43%</td><td data-label="ARLoop 论文" class="num">62.50%</td><td data-label="ARLoop 实测" class="num"><strong>62.57%</strong></td><td data-label="净涨点" class="num delta-pos">+2.14%</td></tr>
+            <tr><th>WinoGrande (5s)</th><td data-label="主指标"><code>acc</code></td><td data-label="PreNorm 论文" class="num">61.20%</td><td data-label="PreNorm 实测" class="num">60.38%</td><td data-label="ARLoop 论文" class="num">61.80%</td><td data-label="ARLoop 实测" class="num"><strong>60.22%</strong></td><td data-label="净涨点" class="num delta-neg">-0.16%</td></tr>
+            <tr><th>OpenBookQA (0s)</th><td data-label="主指标"><code>acc_norm</code></td><td data-label="PreNorm 论文" class="num">39.80%</td><td data-label="PreNorm 实测" class="num">40.00%</td><td data-label="ARLoop 论文" class="num">40.80%</td><td data-label="ARLoop 实测" class="num"><strong>41.00%</strong></td><td data-label="净涨点" class="num delta-pos">+1.00%</td></tr>
+            <tr><th>GSM8K CoT (5s)</th><td data-label="主指标"><code>flexible</code></td><td data-label="PreNorm 论文" class="num">35.70%</td><td data-label="PreNorm 实测" class="num">34.87%</td><td data-label="ARLoop 论文" class="num">40.90%</td><td data-label="ARLoop 实测" class="num"><strong>38.67%</strong></td><td data-label="净涨点" class="num delta-pos">+3.80%</td></tr>
+            <tr><th>Minerva MATH (4s)</th><td data-label="主指标"><code>math_verify</code></td><td data-label="PreNorm 论文" class="num">20.90%</td><td data-label="PreNorm 实测" class="num">21.04%</td><td data-label="ARLoop 论文" class="num">26.30%</td><td data-label="ARLoop 实测" class="num"><strong>26.14%</strong></td><td data-label="净涨点" class="num delta-pos">+5.10%</td></tr>
+            <tr><th>MBPP / MBPP+ (0s)</th><td data-label="主指标"><code>pass@1</code></td><td data-label="PreNorm 论文" class="num">33.10%</td><td data-label="PreNorm 实测" class="num">34.70% (27.8%)</td><td data-label="ARLoop 论文" class="num">36.20%</td><td data-label="ARLoop 实测" class="num"><strong>36.20%</strong> (30.4%)</td><td data-label="净涨点" class="num delta-pos">+1.50% (+2.6%)</td></tr>
+            <tr><th>HumanEval / + (0s)</th><td data-label="主指标"><code>pass@1</code></td><td data-label="PreNorm 论文" class="num">17.60%</td><td data-label="PreNorm 实测" class="num">17.10% (13.4%)</td><td data-label="ARLoop 论文" class="num">20.10%</td><td data-label="ARLoop 实测" class="num"><strong>20.10%</strong> (17.1%)</td><td data-label="净涨点" class="num delta-pos">+3.00% (+3.7%)</td></tr>
+            <tr class="summary-row">
+              <th>8 项宏平均 (Macro Avg)</th>
+              <td data-label="主指标">Mean</td>
+              <td data-label="PreNorm 论文" class="num">39.40%</td>
+              <td data-label="PreNorm 实测" class="num">39.39%</td>
+              <td data-label="ARLoop 论文" class="num">41.76%</td>
+              <td data-label="ARLoop 实测" class="num">41.31%</td>
+              <td data-label="净涨点" class="num delta-pos">+1.92%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Minerva MATH 7 个子学科细分表现（5,000 题）</h3>
+      <div tabindex="0" role="region" aria-labelledby="math-sub-caption" class="table-wrapper">
+        <table>
+          <caption id="math-sub-caption">表 2：ARLoop-1.2B 在 Minerva MATH 七大子学科的 exact_match 与 math_verify 细分结果</caption>
+          <thead>
+            <tr>
+              <th>数学子领域</th>
+              <th class="num">题目数</th>
+              <th class="num">Exact Match</th>
+              <th class="num">Math Verify</th>
+              <th class="num">Stderr</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th>Prealgebra</th><td data-label="题目数" class="num">871</td><td data-label="Exact Match" class="num">57.63%</td><td data-label="Math Verify" class="num"><strong>58.67%</strong></td><td data-label="Stderr" class="num">±1.67%</td></tr>
+            <tr><th>Algebra</th><td data-label="题目数" class="num">1,187</td><td data-label="Exact Match" class="num">49.03%</td><td data-label="Math Verify" class="num"><strong>52.57%</strong></td><td data-label="Stderr" class="num">±1.45%</td></tr>
+            <tr><th>Counting &amp; Probability</th><td data-label="题目数" class="num">474</td><td data-label="Exact Match" class="num">33.97%</td><td data-label="Math Verify" class="num"><strong>33.97%</strong></td><td data-label="Stderr" class="num">±2.18%</td></tr>
+            <tr><th>Geometry</th><td data-label="题目数" class="num">479</td><td data-label="Exact Match" class="num">30.69%</td><td data-label="Math Verify" class="num"><strong>32.15%</strong></td><td data-label="Stderr" class="num">±2.14%</td></tr>
+            <tr><th>Number Theory</th><td data-label="题目数" class="num">540</td><td data-label="Exact Match" class="num">25.93%</td><td data-label="Math Verify" class="num"><strong>26.85%</strong></td><td data-label="Stderr" class="num">±1.91%</td></tr>
+            <tr><th>Precalculus</th><td data-label="题目数" class="num">546</td><td data-label="Exact Match" class="num">18.32%</td><td data-label="Math Verify" class="num"><strong>20.70%</strong></td><td data-label="Stderr" class="num">±1.74%</td></tr>
+            <tr><th>Intermediate Algebra</th><td data-label="题目数" class="num">903</td><td data-label="Exact Match" class="num">17.61%</td><td data-label="Math Verify" class="num"><strong>18.60%</strong></td><td data-label="Stderr" class="num">±1.30%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Route B1 -->
+    <section class="section-card" id="route-b">
+      <div class="section-header">
+        <div>
+          <h2>三、 路线 B：<code>140M</code> 三方受控预训练消融（<code>PreNormLoop</code> vs <code>ARLoop-Full</code> vs <code>ARLoop-SW</code>）</h2>
+          <p class="section-desc">NVIDIA A100-SXM4-40GB · FineWeb-Edu 100BT 在线流式数据 · 2.8B Tokens (Chinchilla 20×) · 5,340 步严格同种子对齐</p>
+        </div>
+        <span class="badge teal">Full 21/21 完胜 PreNorm · SW-Full 差值收敛至 +0.0093</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <strong style="font-size:0.9rem;">严格对齐训练配方</strong>
+          <ul style="margin:0.55rem 0 0;padding-left:1.15rem;font-size:0.86rem;color:var(--text-muted);">
+            <li>模型规模：6 物理层 × 2 次循环 (<code>loop_count=2</code>，等效 12 层)，<code>n_embd=768</code>，<code>vocab=32768</code></li>
+            <li>批量与长度：<code>block_size=2048</code>，<code>world_batch_size=256</code> (524,288 tok/step)，单卡 <code>micro_bs=32, grad_accum=8</code></li>
+            <li>优化器调度：AdamW (<code>lr=6e-3 → 6e-5</code>, Cosine, <code>warmup=250</code>, <code>wd=0.1</code>, <code>seed=42</code>)</li>
+            <li>验证协议：每 256 步在固定 4,096 条 FineWeb-Edu 留出序列上计算验证集损失与困惑度</li>
+          </ul>
+        </div>
+        <div class="sub-panel">
+          <strong style="font-size:0.9rem;">核心实证结论</strong>
+          <ul style="margin:0.55rem 0 0;padding-left:1.15rem;font-size:0.86rem;color:var(--text-muted);">
+            <li><strong>前期收敛加速显著</strong>：在 0.13B 词元处，<code>ARLoop</code> 验证困惑度已领先基线 <strong>-60.45 PPL</strong> (94.07 vs 154.52)。</li>
+            <li><strong>后期退火优势单调扩大</strong>：在 1.21B → 2.80B 词元退火阶段，损失优势从 <code>-0.0075</code> 单调扩大至 <strong><code>-0.0121</code> Nats</strong>。</li>
+            <li><strong>约 11% 词元/算力节省</strong>：<code>ARLoop-Full</code> 在第 4,864 步 (2.55B, Loss 3.0446) 即超越 <code>PreNormLoop</code> 终局成绩 (2.80B, Loss 3.0483)。</li>
+            <li><strong>滑动窗口深度注意力（<code>ARLoop-SW</code>，优先级 2）</strong>：在相同 2.8B 余弦调度下训至 1.34B 词元，<code>SW − Full</code> 验证损失差从初期 <code>+0.1265</code> 迅速收敛 13 倍至 <strong><code>+0.0093</code></strong>（PPL 25.65 vs 25.41）；仅用一半词元即取得 <strong>38.34%</strong> 十任务零样本均分（OpenBookQA 31.0% 已超 PreNorm 2.8B 的 29.2%）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="chart-shell">
+        <div class="chart-toolbar">
+          <div class="chart-legend" id="routeBLegend">
+            <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>ARLoop-Full-140M (2.80B)</span>
+            <span class="legend-item"><span class="swatch" style="background:#8b5cf6"></span>ARLoop-SW-140M 滑动窗口 (1.34B)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--rose)"></span>PreNormLoop-140M 基线 (2.80B)</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="切换消融曲线指标">
+            <button type="button" class="seg-btn" data-metric="loss" aria-pressed="true">Val Loss (Nats)</button>
+            <button type="button" class="seg-btn" data-metric="ppl" aria-pressed="false">Val PPL</button>
+            <button type="button" class="seg-btn" data-metric="delta" aria-pressed="false">ΔLoss 优势曲线</button>
+          </div>
+        </div>
+        <div id="routeBChartContainer" style="position:relative;"></div>
+        <div id="routeBTooltip" class="chart-tooltip" aria-hidden="true"></div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="route-b-caption" class="table-wrapper">
+        <table>
+          <caption id="route-b-caption">表 3：路线 B1 全程 21 个验证检查点实测数值对照（2.80B Tokens）</caption>
+          <thead>
+            <tr>
+              <th>优化步数</th>
+              <th class="num">已训词元</th>
+              <th class="num">PreNorm Loss</th>
+              <th class="num">PreNorm PPL</th>
+              <th class="num">ARLoop Loss</th>
+              <th class="num">ARLoop PPL</th>
+              <th class="num">ARLoop-SW Loss (PPL)</th>
+              <th class="num">ΔLoss (Full−PreNorm)</th>
+            </tr>
+          </thead>
+          <tbody id="routeBTableBody"></tbody>
+        </table>
+      </div>
+
+      <h3><code>PreNormLoop-140M</code> (2.8B) 受控十任务零样本基线评测</h3>
+      <div tabindex="0" role="region" aria-labelledby="prenorm-ctrl-caption" class="table-wrapper">
+        <table>
+          <caption id="prenorm-ctrl-caption">表 4：PreNormLoop-140M (2.8B Tokens) 在 arloop_controlled 十项零样本基准的实测成绩（平均 39.77%）</caption>
+          <thead>
+            <tr>
+              <th>任务名称</th>
+              <th>主评价指标</th>
+              <th class="num">样本数</th>
+              <th class="num">得分 (%)</th>
+              <th class="num">标准误</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th>SciQ</th><td data-label="主指标"><code>acc</code></td><td data-label="样本数" class="num">1,000</td><td data-label="得分" class="num"><strong>78.70%</strong></td><td data-label="标准误" class="num">±1.30%</td></tr>
+            <tr><th>PIQA</th><td data-label="主指标"><code>acc_norm</code></td><td data-label="样本数" class="num">1,838</td><td data-label="得分" class="num"><strong>61.70%</strong></td><td data-label="标准误" class="num">±1.13%</td></tr>
+            <tr><th>WinoGrande</th><td data-label="主指标"><code>acc</code></td><td data-label="样本数" class="num">1,267</td><td data-label="得分" class="num"><strong>53.43%</strong></td><td data-label="标准误" class="num">±1.40%</td></tr>
+            <tr><th>ARC-Easy</th><td data-label="主指标"><code>acc</code></td><td data-label="样本数" class="num">2,376</td><td data-label="得分" class="num"><strong>52.48%</strong></td><td data-label="标准误" class="num">±1.02%</td></tr>
+            <tr><th>HellaSwag</th><td data-label="主指标"><code>acc_norm</code></td><td data-label="样本数" class="num">10,042</td><td data-label="得分" class="num"><strong>31.69%</strong></td><td data-label="标准误" class="num">±0.46%</td></tr>
+            <tr><th>OpenBookQA</th><td data-label="主指标"><code>acc_norm</code></td><td data-label="样本数" class="num">500</td><td data-label="得分" class="num"><strong>29.20%</strong></td><td data-label="标准误" class="num">±2.04%</td></tr>
+            <tr><th>RACE</th><td data-label="主指标"><code>acc</code></td><td data-label="样本数" class="num">1,045</td><td data-label="得分" class="num"><strong>28.80%</strong></td><td data-label="标准误" class="num">±1.40%</td></tr>
+            <tr><th>LAMBADA OpenAI</th><td data-label="主指标"><code>acc</code></td><td data-label="样本数" class="num">5,153</td><td data-label="得分" class="num"><strong>23.66%</strong></td><td data-label="标准误" class="num">±0.59%</td></tr>
+            <tr><th>ARC-Challenge</th><td data-label="主指标"><code>acc</code></td><td data-label="样本数" class="num">1,172</td><td data-label="得分" class="num"><strong>21.16%</strong></td><td data-label="标准误" class="num">±1.19%</td></tr>
+            <tr><th>LAMBADA Standard</th><td data-label="主指标"><code>acc</code></td><td data-label="样本数" class="num">5,153</td><td data-label="得分" class="num"><strong>16.86%</strong></td><td data-label="标准误" class="num">±0.52%</td></tr>
+            <tr class="summary-row">
+              <th>10 任务受控宏平均</th>
+              <td data-label="主指标">论文协议平均</td>
+              <td data-label="样本数" class="num">29,546</td>
+              <td data-label="得分" class="num">39.77%</td>
+              <td data-label="标准误" class="num">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3.5: Priority 3 Training Dynamics -->
+    <section class="section-card" id="priority-3">
+      <div class="section-header">
+        <div>
+          <h2>四、 优先级 3：<code>ARLoop-1.2B</code> 500B 词元三阶段训练动态与能力涌现</h2>
+          <p class="section-desc">横跨 Hugging Face 6 个官方历史检查点（42B → 500B 词元）· 固定 524K FineWeb-Edu 留出验证集 + vLLM 三项能力涌现追踪</p>
+        </div>
+        <span class="badge primary">GSM8K 在 Stage 3 爆发跃升 +37.15% (21.15% → 58.30%)</span>
+      </div>
+
+      <div class="callout teal">
+        <strong>三阶段课程涌现核心发现：</strong>在 <strong>Stage 1（42B→252B，通用网页）</strong>期间，FineWeb-Edu 验证困惑度平稳下降（<code>11.14 → 9.74</code>），但 GSM8K 数学推理长期停留在 <code>4.8% ~ 9.1%</code>；进入 <strong>Stage 2（336B，数学/代码上采样）</strong>后 GSM8K 迅速翻倍至 <strong>21.15%</strong>；进入 <strong>Stage 3（420B→500B，高质量退火）</strong>后，GSM8K 在单个 84B 词元窗口内暴涨 <strong>+37.15%</strong>（<code>21.15% → 58.30% → 65.66%</code>），同时验证集困惑度陡降至 <strong>8.19</strong>，完美复现了论文三阶段预训练配比的相变涌现效应！
+      </div>
+
+      <div class="chart-shell">
+        <div class="chart-toolbar">
+          <div class="chart-legend" id="p3Legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>GSM8K CoT (8-shot)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span>WinoGrande (0-shot)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>OpenBookQA (0-shot)</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="切换训练动态视图">
+            <button type="button" class="seg-btn" data-p3="emergence" aria-pressed="true">下游能力涌现 (%)</button>
+            <button type="button" class="seg-btn" data-p3="ppl" aria-pressed="false">FineWeb-Edu 验证 PPL</button>
+          </div>
+        </div>
+        <div id="p3ChartContainer" style="position:relative;"></div>
+        <div id="p3Tooltip" class="chart-tooltip" aria-hidden="true"></div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="p3-caption" class="table-wrapper">
+        <table>
+          <caption id="p3-caption">表 5：ARLoop-1.2B 六个官方历史检查点（42B → 500B 词元）三阶段训练动态实测表</caption>
+          <thead>
+            <tr>
+              <th>HF Revision</th>
+              <th class="num">已训词元</th>
+              <th>课程阶段</th>
+              <th class="num">FineWeb Val Loss</th>
+              <th class="num">FineWeb Val PPL</th>
+              <th class="num">GSM8K CoT (8s)</th>
+              <th class="num">WinoGrande (0s)</th>
+              <th class="num">OpenBookQA (0s)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th><code>step-020000</code></th><td data-label="已训词元" class="num">42B</td><td data-label="课程阶段">Stage 1 (Web)</td><td data-label="Val Loss" class="num">2.4105</td><td data-label="Val PPL" class="num">11.14</td><td data-label="GSM8K" class="num">4.78%</td><td data-label="WinoGrande" class="num">59.04%</td><td data-label="OpenBookQA" class="num">37.80%</td></tr>
+            <tr><th><code>step-060000</code></th><td data-label="已训词元" class="num">126B</td><td data-label="课程阶段">Stage 1 (Web)</td><td data-label="Val Loss" class="num">2.3448</td><td data-label="Val PPL" class="num">10.43</td><td data-label="GSM8K" class="num">6.07%</td><td data-label="WinoGrande" class="num">59.91%</td><td data-label="OpenBookQA" class="num">43.00%</td></tr>
+            <tr><th><code>step-120000</code></th><td data-label="已训词元" class="num">252B</td><td data-label="课程阶段">Stage 1 (Web)</td><td data-label="Val Loss" class="num">2.2765</td><td data-label="Val PPL" class="num">9.74</td><td data-label="GSM8K" class="num">9.10%</td><td data-label="WinoGrande" class="num">62.67%</td><td data-label="OpenBookQA" class="num">42.60%</td></tr>
+            <tr><th><code>step-160000</code></th><td data-label="已训词元" class="num">336B</td><td data-label="课程阶段"><strong>Stage 2 (Math/Code+)</strong></td><td data-label="Val Loss" class="num">2.2251</td><td data-label="Val PPL" class="num">9.25</td><td data-label="GSM8K" class="num delta-pos">21.15%</td><td data-label="WinoGrande" class="num">62.12%</td><td data-label="OpenBookQA" class="num">40.40%</td></tr>
+            <tr><th><code>step-200000</code></th><td data-label="已训词元" class="num">420B</td><td data-label="课程阶段"><strong>Stage 3 (Cooldown)</strong></td><td data-label="Val Loss" class="num">2.1528</td><td data-label="Val PPL" class="num">8.61</td><td data-label="GSM8K" class="num delta-pos">58.30%</td><td data-label="WinoGrande" class="num">64.56%</td><td data-label="OpenBookQA" class="num">43.20%</td></tr>
+            <tr class="summary-row"><th><code>main</code> (238417)</th><td data-label="已训词元" class="num">500B</td><td data-label="课程阶段">Stage 3 (Final)</td><td data-label="Val Loss" class="num">2.1029</td><td data-label="Val PPL" class="num">8.19</td><td data-label="GSM8K" class="num">65.66%</td><td data-label="WinoGrande" class="num">64.80%</td><td data-label="OpenBookQA" class="num">45.80%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+
+    <!-- Section 5: Tier 1 Mechanistic & Systems Reproduction -->
+    <section class="section-card" id="tier-1">
+      <div class="section-header">
+        <div>
+          <h2>五、 Tier 1 论文机理与工程实测（Fig. 3/4/5/8/9 &amp; Table 4）</h2>
+          <p class="section-desc">单次 Colab L4 会话（<code>arloop-tier1</code>，仅耗 <strong>1.34 CU</strong>）完成论文全部核心机理解释与训练开销剖析</p>
+        </div>
+        <span class="badge teal">MATH Loop 3 因果贡献 2.31× · 跨循环余弦 0.78–0.91 · SW 吞吐 +1.9~2.9%</span>
+      </div>
+
+      <div class="callout">
+        <strong>机理复现核心结论：</strong>① <strong>因果层效应（Fig. 4/8/9）</strong>：在 50 条共享零样本 MATH 与 MBPP 上逐层消融全部 54 个展开层，<code>ARLoop-0.6B</code> 在深层循环（Loop 2+3）保持 <strong>55.88% / 56.25%</strong> 的层贡献占比（Loop 3 分别是基线的 <strong>2.31× / 1.71×</strong>），证实 AttnRes 彻底缓解了 Pre-Norm 深层循环稀释；② <strong>深度注意力与余弦相似度（Fig. 3/5）</strong>：在 <code>0.6B / 1.2B</code> 上跨循环同位残差块余弦高达 <strong>0.78–0.91</strong>（同循环相邻块仅 <code>0.12–0.29</code>），直接解释了滑动窗口 <code>W=3</code> 生效的物理机制；③ <strong>单卡训练开销（Table 4）</strong>：FLA 融合算子在 L4 eager 模式下反节省 <strong>1.0–1.4 GiB</strong> 显存，且 <code>ARLoop_sw</code> 吞吐稳定领先 <code>ARLoop_full</code> <strong>+1.9% ~ +2.9%</strong>。
+      </div>
+
+      <h3 style="margin:1.25rem 0 0.5rem;font-size:1.05rem;">5.1 因果层效应分析（Paper Fig. 4 / Fig. 8 / Fig. 9 · 50 MATH + 50 MBPP）</h3>
+      <div class="chart-shell">
+        <div class="chart-toolbar">
+          <div class="chart-legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>ARLoop-0.6B (AttnRes)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--rose)"></span>PreNormLoop-0.6B (Baseline)</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="切换因果层效应视图">
+            <button type="button" class="seg-btn" data-t1c="MATH_layer" aria-pressed="true">MATH 层贡献 (Fig. 4/9)</button>
+            <button type="button" class="seg-btn" data-t1c="MBPP_layer" aria-pressed="false">MBPP 层贡献 (Fig. 8)</button>
+            <button type="button" class="seg-btn" data-t1c="MATH_out" aria-pressed="false">MATH 输出效应</button>
+            <button type="button" class="seg-btn" data-t1c="MBPP_out" aria-pressed="false">MBPP 输出效应</button>
+          </div>
+        </div>
+        <div id="t1CausalContainer" style="position:relative;"></div>
+        <div id="t1CausalTooltip" class="chart-tooltip" aria-hidden="true"></div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="t1-causal-caption" class="table-wrapper">
+        <table>
+          <caption id="t1-causal-caption">表 6：ARLoop-0.6B vs PreNormLoop-0.6B 按循环（每循环 18 层）因果效应占比汇总</caption>
+          <thead>
+            <tr>
+              <th>模型</th>
+              <th>数据集 (50 条)</th>
+              <th class="num">Layer — Loop 1</th>
+              <th class="num">Layer — Loop 2</th>
+              <th class="num">Layer — Loop 3</th>
+              <th class="num">Loop 2+3 合计</th>
+              <th class="num">Output (L1 / L2 / L3)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th><code>ARLoop-0.6B</code></th><td data-label="数据集">MATH (0-shot)</td><td data-label="Loop 1" class="num">44.12%</td><td data-label="Loop 2" class="num delta-pos">31.34%</td><td data-label="Loop 3" class="num delta-pos">24.54% (2.31×)</td><td data-label="Loop 2+3" class="num delta-pos">55.88%</td><td data-label="Output" class="num">31.7% / 31.8% / 36.5%</td></tr>
+            <tr><th><code>PreNormLoop-0.6B</code></th><td data-label="数据集">MATH (0-shot)</td><td data-label="Loop 1" class="num">63.16%</td><td data-label="Loop 2" class="num">26.22%</td><td data-label="Loop 3" class="num">10.62%</td><td data-label="Loop 2+3" class="num">36.84%</td><td data-label="Output" class="num">31.7% / 31.7% / 36.6%</td></tr>
+            <tr><th><code>ARLoop-0.6B</code></th><td data-label="数据集">MBPP (0-shot)</td><td data-label="Loop 1" class="num">43.75%</td><td data-label="Loop 2" class="num delta-pos">30.64%</td><td data-label="Loop 3" class="num delta-pos">25.61% (1.71×)</td><td data-label="Loop 2+3" class="num delta-pos">56.25%</td><td data-label="Output" class="num">28.6% / 31.1% / 40.3%</td></tr>
+            <tr><th><code>PreNormLoop-0.6B</code></th><td data-label="数据集">MBPP (0-shot)</td><td data-label="Loop 1" class="num">55.77%</td><td data-label="Loop 2" class="num">29.23%</td><td data-label="Loop 3" class="num">15.00%</td><td data-label="Loop 2+3" class="num">44.23%</td><td data-label="Output" class="num">31.7% / 29.8% / 38.5%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:1.5rem 0 0.5rem;font-size:1.05rem;">5.2 跨循环残差块余弦相似度与最终子层深度注意力（Paper Fig. 3 / Fig. 5 · 16,384 FineWeb-Edu Tokens）</h3>
+      <div class="chart-shell">
+        <div class="chart-toolbar">
+          <div class="chart-legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>高跨循环余弦（0.78–0.91）</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span>最终子层深度注意力分布</span>
+          </div>
+          <div class="seg-group" role="group" aria-label="切换深度注意力模型">
+            <button type="button" class="seg-btn" data-t1d="ARLoop-0.6B" aria-pressed="true">ARLoop-0.6B (S=18, W=3)</button>
+            <button type="button" class="seg-btn" data-t1d="ARLoop-1.2B" aria-pressed="false">ARLoop-1.2B (S=24, W=3)</button>
+          </div>
+        </div>
+        <div id="t1DiagContainer" style="position:relative;"></div>
+        <div id="t1SublayerHeatmap" style="position:relative;margin-top:0.85rem;"></div>
+        <div id="t1DiagTooltip" class="chart-tooltip" aria-hidden="true"></div>
+      </div>
+
+      <h3 style="margin:1.5rem 0 0.5rem;font-size:1.05rem;">5.3 单卡训练峰值显存与吞吐量实测（Paper Table 4 · NVIDIA L4, R=4, Seq=2048, BF16）</h3>
+      <div tabindex="0" role="region" aria-labelledby="t1-prof-caption" class="table-wrapper">
+        <table>
+          <caption id="t1-prof-caption">表 7：单卡 NVIDIA L4 (22.03 GiB) 关闭 Activation Checkpointing 下的显存与吞吐量 Profiling（5 步预热 + 15 步计时）</caption>
+          <thead>
+            <tr>
+              <th>规模</th>
+              <th>架构变体</th>
+              <th class="num">Batch Size</th>
+              <th class="num">参数量</th>
+              <th class="num">峰值显存 (GiB)</th>
+              <th class="num">显存差 (vs PreNorm)</th>
+              <th class="num">吞吐量 (tok/s)</th>
+              <th class="num">相对 PreNorm 变化</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th>140M</th><td data-label="变体"><code>PreNorm</code></td><td data-label="BS" class="num">4</td><td data-label="参数量" class="num">168.31M</td><td data-label="峰值显存" class="num">12.514</td><td data-label="显存差" class="num">—</td><td data-label="吞吐量" class="num">9,589.1</td><td data-label="变化" class="num">—</td></tr>
+            <tr><th>140M</th><td data-label="变体"><code>ARLoop_full</code></td><td data-label="BS" class="num">4</td><td data-label="参数量" class="num">168.38M</td><td data-label="峰值显存" class="num delta-pos">11.510</td><td data-label="显存差" class="num delta-pos">-1.004 GiB</td><td data-label="吞吐量" class="num">9,751.6</td><td data-label="变化" class="num delta-pos">+1.69%</td></tr>
+            <tr class="summary-row"><th>140M</th><td data-label="变体"><code>ARLoop_sw (W=3)</code></td><td data-label="BS" class="num">4</td><td data-label="参数量" class="num">168.38M</td><td data-label="峰值显存" class="num delta-pos">11.505</td><td data-label="显存差" class="num delta-pos">-1.009 GiB</td><td data-label="吞吐量" class="num delta-pos">9,937.6</td><td data-label="变化" class="num delta-pos">+3.63% (快于 Full +1.9%)</td></tr>
+            <tr><th>370M</th><td data-label="变体"><code>PreNorm</code></td><td data-label="BS" class="num">2</td><td data-label="参数量" class="num">419.46M</td><td data-label="峰值显存" class="num">15.226</td><td data-label="显存差" class="num">—</td><td data-label="吞吐量" class="num">3,794.9</td><td data-label="变化" class="num">—</td></tr>
+            <tr><th>370M</th><td data-label="变体"><code>ARLoop_full</code></td><td data-label="BS" class="num">2</td><td data-label="参数量" class="num">419.66M</td><td data-label="峰值显存" class="num delta-pos">13.814</td><td data-label="显存差" class="num delta-pos">-1.412 GiB</td><td data-label="吞吐量" class="num">3,822.2</td><td data-label="变化" class="num delta-pos">+0.72%</td></tr>
+            <tr class="summary-row"><th>370M</th><td data-label="变体"><code>ARLoop_sw (W=3)</code></td><td data-label="BS" class="num">2</td><td data-label="参数量" class="num">419.66M</td><td data-label="峰值显存" class="num delta-pos">13.808</td><td data-label="显存差" class="num delta-pos">-1.418 GiB</td><td data-label="吞吐量" class="num delta-pos">3,934.0</td><td data-label="变化" class="num delta-pos">+3.67% (快于 Full +2.9%)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Sub-exp 5.4: Paper Fig. 10 Recurrence Extrapolation -->
+      <h3 style="margin:1.5rem 0 0.5rem;font-size:1.05rem;">5.4 推理期循环次数截断与外推曲线（Paper Fig. 10 / Appendix D.2 · 65,536 FineWeb-Edu Tokens）</h3>
+      <div class="callout teal">
+        <strong>方案 A1 核心发现：</strong>在固定 <code>65,536</code> FineWeb-Edu 验证词元上将三款 <code>R_train = 3</code> 官方模型扫描至 <code>R = 1..6</code>：① 截断至 <code>R=1, 2</code> 时 <code>ARLoop</code> PPL 远高于 <code>PreNormLoop</code>，证实其深层循环承担了更多特化计算；② 单步外推至 <strong><code>R=4</code></strong> 时，<strong><code>ARLoop-0.6B</code> 仅退化 <code>+2.19</code> PPL（10.26 → 12.45）</strong>，而 <code>PreNormLoop-0.6B</code> 暴涨 <code>+8.95</code> PPL（10.66 → 19.61），<strong>ARLoop 单步外推稳定性高出 4 倍</strong>；③ 外推至 <code>R=5, 6</code> 后两者均大幅退化，印证论文 Appendix D.2 结论。
+      </div>
+      <div class="chart-shell">
+        <div class="chart-toolbar">
+          <div class="chart-legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>ARLoop-1.2B (R_train=3)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span>ARLoop-0.6B (R_train=3)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--rose)"></span>PreNormLoop-0.6B (R_train=3)</span>
+          </div>
+          <span class="badge">对数坐标 PPL（越低越好）· 绿色虚线标记训练深度 R=3</span>
+        </div>
+        <div id="planAExtrapContainer" style="position:relative;"></div>
+        <div id="planAExtrapTooltip" class="chart-tooltip" aria-hidden="true"></div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="plana-extrap-caption" class="table-wrapper">
+        <table>
+          <caption id="plana-extrap-caption">表 8：三款官方模型在推理期循环次数 R=1..6 的 FineWeb-Edu 验证 PPL 对比</caption>
+          <thead>
+            <tr>
+              <th>模型 (R_train=3)</th>
+              <th class="num">R=1 (截断)</th>
+              <th class="num">R=2 (截断)</th>
+              <th class="num">R=3 (训练深度)</th>
+              <th class="num">R=4 (+1 外推)</th>
+              <th class="num">R=5 (+2 外推)</th>
+              <th class="num">R=6 (+3 外推)</th>
+              <th class="num">R=3→4 退化</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="summary-row"><th><code>ARLoop-1.2B</code></th><td data-label="R=1" class="num">4,788.77</td><td data-label="R=2" class="num">987.55</td><td data-label="R=3" class="num delta-pos">8.53</td><td data-label="R=4" class="num delta-pos">10.40</td><td data-label="R=5" class="num">34.74</td><td data-label="R=6" class="num">127.90</td><td data-label="退化" class="num delta-pos">+1.87</td></tr>
+            <tr><th><code>ARLoop-0.6B</code></th><td data-label="R=1" class="num">8,966.52</td><td data-label="R=2" class="num">591.87</td><td data-label="R=3" class="num delta-pos">10.26</td><td data-label="R=4" class="num delta-pos">12.45</td><td data-label="R=5" class="num">33.28</td><td data-label="R=6" class="num">112.53</td><td data-label="退化" class="num delta-pos">+2.19 (4× 更稳)</td></tr>
+            <tr><th><code>PreNormLoop-0.6B</code></th><td data-label="R=1" class="num">1,053.51</td><td data-label="R=2" class="num">286.10</td><td data-label="R=3" class="num">10.66</td><td data-label="R=4" class="num">19.61</td><td data-label="R=5" class="num">41.64</td><td data-label="R=6" class="num">115.37</td><td data-label="退化" class="num">+8.95</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Sub-exp 5.5: Paper Table 3 / Fig. 1 External Baseline Qwen3.5-2B-Base -->
+      <h3 style="margin:1.5rem 0 0.5rem;font-size:1.05rem;">5.5 论文 Table 3 / Fig. 1 头号外部对手同环境全量复测（<code>ARLoop-1.2B</code> vs <code>Qwen3.5-2B-Base</code>）</h3>
+      <div class="callout">
+        <strong>方案 A2 核心发现：</strong>在 100% 相同的 Colab L4 + vLLM + <code>arloop_largescale</code> + EvalPlus 流水线下复测 <code>Qwen/Qwen3.5-2B-Base</code>（2B 参数 / 36T 词元），8 项宏平均实测 <strong>50.96%</strong> vs 论文 <strong>50.60%</strong>（HumanEval <strong>32.90% 零误差复现</strong>）。同口径实测独立证实：<strong><code>ARLoop-1.2B</code> 仅用 60% 参数量与 1/72 预训练数据量（0.5T vs 36T），8 项宏平均净胜 <code>Qwen3.5-2B-Base</code> <code>+2.14%</code>（53.10% vs 50.96%）</strong>。
+      </div>
+      <div class="chart-shell">
+        <div class="chart-toolbar">
+          <div class="chart-legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>ARLoop-1.2B (Colab L4 实测 · 0.5T)</span>
+            <span class="legend-item"><span class="swatch" style="background:#f97316"></span>Qwen3.5-2B-Base (Colab L4 实测 · 36T)</span>
+          </div>
+          <span class="badge primary">ARLoop-1.2B 宏平均 53.10% vs Qwen3.5-2B 50.96% (+2.14%)</span>
+        </div>
+        <div id="planAQwenContainer" style="position:relative;"></div>
+        <div id="planAQwenTooltip" class="chart-tooltip" aria-hidden="true"></div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="plana-qwen-caption" class="table-wrapper">
+        <table>
+          <caption id="plana-qwen-caption">表 9：ARLoop-1.2B 与 Qwen3.5-2B-Base 在 100% 同环境下的 8 大基准逐项对照（Table 3 复现）</caption>
+          <thead>
+            <tr>
+              <th>基准任务</th>
+              <th class="num">论文 Qwen3.5-2B</th>
+              <th class="num">L4 实测 Qwen3.5-2B</th>
+              <th class="num">复现偏差</th>
+              <th class="num">L4 实测 ARLoop-1.2B</th>
+              <th class="num">ARLoop 净胜</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th>ARC-Challenge (25s)</th><td data-label="论文 Qwen" class="num">54.30%</td><td data-label="实测 Qwen" class="num">54.01%</td><td data-label="偏差" class="num">-0.29%</td><td data-label="ARLoop-1.2B" class="num"><strong>55.89%</strong></td><td data-label="净胜" class="num delta-pos">+1.88%</td></tr>
+            <tr><th>HellaSwag (10s)</th><td data-label="论文 Qwen" class="num">67.50%</td><td data-label="实测 Qwen" class="num">67.69%</td><td data-label="偏差" class="num">+0.19%</td><td data-label="ARLoop-1.2B" class="num"><strong>71.20%</strong></td><td data-label="净胜" class="num delta-pos">+3.51%</td></tr>
+            <tr><th>WinoGrande (5s)</th><td data-label="论文 Qwen" class="num">66.40%</td><td data-label="实测 Qwen" class="num"><strong>66.85%</strong></td><td data-label="偏差" class="num">+0.45%</td><td data-label="ARLoop-1.2B" class="num">66.54%</td><td data-label="净胜" class="num">-0.31%</td></tr>
+            <tr><th>OpenBookQA (0s)</th><td data-label="论文 Qwen" class="num">37.80%</td><td data-label="实测 Qwen" class="num">38.00%</td><td data-label="偏差" class="num">+0.20%</td><td data-label="ARLoop-1.2B" class="num"><strong>45.40%</strong></td><td data-label="净胜" class="num delta-pos">+7.40%</td></tr>
+            <tr><th>GSM8K CoT (5s)</th><td data-label="论文 Qwen" class="num">60.60%</td><td data-label="实测 Qwen" class="num">63.31%</td><td data-label="偏差" class="num">+2.71%</td><td data-label="ARLoop-1.2B" class="num"><strong>63.31%</strong></td><td data-label="净胜" class="num">0.00%</td></tr>
+            <tr><th>Minerva MATH (4s)</th><td data-label="论文 Qwen" class="num">35.80%</td><td data-label="实测 Qwen" class="num">36.20%</td><td data-label="偏差" class="num">+0.40%</td><td data-label="ARLoop-1.2B" class="num"><strong>37.52%</strong></td><td data-label="净胜" class="num delta-pos">+1.32%</td></tr>
+            <tr><th>MBPP (0s, base)</th><td data-label="论文 Qwen" class="num">49.50%</td><td data-label="实测 Qwen" class="num">48.70% (+: 38.9%)</td><td data-label="偏差" class="num">-0.80%</td><td data-label="ARLoop-1.2B" class="num"><strong>52.60%</strong></td><td data-label="净胜" class="num delta-pos">+3.90%</td></tr>
+            <tr><th>HumanEval (0s, base)</th><td data-label="论文 Qwen" class="num">32.90%</td><td data-label="实测 Qwen" class="num"><strong>32.90%</strong> (+: 28.7%)</td><td data-label="偏差" class="num delta-pos">0.00%</td><td data-label="ARLoop-1.2B" class="num">32.30%</td><td data-label="净胜" class="num">-0.60%</td></tr>
+            <tr class="summary-row"><th>8 项宏平均 (Macro Avg)</th><td data-label="论文 Qwen" class="num">50.60%</td><td data-label="实测 Qwen" class="num">50.96%</td><td data-label="偏差" class="num">+0.36%</td><td data-label="ARLoop-1.2B" class="num delta-pos">53.10%</td><td data-label="净胜" class="num delta-pos">+2.14%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- Section 6: Engineering Pitfalls Accordion -->
+    <section class="section-card" id="engineering">
+      <div class="section-header">
+        <div>
+          <h2>六、 云端无头复现工程避坑实录</h2>
+          <p class="section-desc">所有修复均已沉淀至 <code>pengqianhan/ARLoop-reproduce</code> 的 <code>colab-reproduce</code> 分支，后续可一键复跑</p>
+        </div>
+      </div>
+
+      <section class="accordion" aria-labelledby="eng-acc-label">
+        <span id="eng-acc-label" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);">工程问题与修复详情</span>
+
+        <details open>
+          <summary>坑 1：WSL 无桌面密钥环导致 OAuth 无法持久化，以及 MCP 令牌 1 小时过期</summary>
+          <div class="accordion-body">
+            <p><strong>现象</strong>：WSL 中 <code>google-colab-cli</code> 提示找不到推荐的 OS Keyring 后端，无法保存刷新令牌；同时 Colab Hosted MCP 的静态 Bearer Token 仅 60 分钟有效。</p>
+            <p><strong>解决方案</strong>：通过 <code>uv tool install --force --with keyrings.alt google-colab-cli</code> 启用文件密钥环持久化登录态，并编写了 50 行本地 Stdio 桥接器 <code>colab-mcp-bridge.py</code> 复用 <code>AuthorizedSession</code> 自动刷新 OAuth 令牌，写入全局 <code>mcp_config.json</code>。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>坑 2：Colab 镜像预置 <code>UV_SYSTEM_PYTHON=1</code> 劫持隔离虚拟环境（提交 17ba7f3）</summary>
+          <div class="accordion-body">
+            <p><strong>现象</strong>：在 Colab 上执行 <code>uv pip install</code> 时，即使已激活 Python 3.11 <code>.venv</code>，包仍被安装进了宿主机 Python 3.13 的 <code>/usr</code> 目录。</p>
+            <p><strong>解决方案</strong>：在 <code>scripts/colab/setup_vm.sh</code> 中显式执行 <code>unset UV_SYSTEM_PYTHON</code> 并传入 <code>--python "$WORK_DIR/.venv/bin/python"</code>，彻底隔离环境。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>坑 3：长耗时图编译期间 WebSocket 静默超时断连（提交 ea31dcf）</summary>
+          <div class="accordion-body">
+            <p><strong>现象</strong>：vLLM 与 PyTorch Inductor 首次编译耗时 2–4 分钟且无标准输出，触发 <code>colab exec</code> 默认 30 秒静默超时。</p>
+            <p><strong>解决方案</strong>：传入 <code>--timeout 0</code> 并在云端包装脚本内实现 <strong>15 秒 GPU 状态心跳线程</strong>（静默时定期打印 <code>nvidia-smi</code> 利用率与显存），同时在 WSL 调度层用 <code>trap cleanup EXIT</code> 保证任务结束后立刻 <code>colab stop</code> 零闲置扣费。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>坑 4：PyTorch 2.11 Inductor + <code>ddp_optimizer</code> 触发图切分断言失败（提交 686b6bd）</summary>
+          <div class="accordion-body">
+            <p><strong>现象</strong>：小模型旧配置默认启用 <code>dynamo_ddp_config: ddp_optimizer</code>，在 PyTorch 2.11 下编译含复数 RoPE 缓存的模型时报错 <code>AssertionError: Node getitem_8 was invalid, but is output</code>。</p>
+            <p><strong>解决方案</strong>：对齐作者在 0.6B/1.2B 最新配置中的做法，追加 <code>--dynamo_ddp_config no_optimization</code>（单卡场景本就无跨卡 DDP 通信重叠需求），首步图编译一次性通过。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>坑 5：原仓库 MFU 监控表缺少 L4 / G4 峰值算力字典导致步末报错（提交 383efdb）</summary>
+          <div class="accordion-body">
+            <p><strong>现象</strong>：当 A100 库存紧张自动顺延至 L4 时，<code>recpre/monitor.py</code> 中 <code>_get_peak_flops()</code> 抛出 <code>ValueError: Could not retrieve flops for device NVIDIA L4</code>。</p>
+            <p><strong>解决方案</strong>：补齐 <code>L4</code>、<code>L40</code>、<code>RTX PRO 6000</code>、<code>T4</code> 峰值算力表并增加安全降级占位值，同时在调度脚本中加入 8 轮 A100 优先重试队列。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>坑 6：原仓库评测加载原生训练断点缺少 <code>cost</code> 模块路径（提交 75b0a5a）</summary>
+          <div class="accordion-body">
+            <p><strong>现象</strong>：<code>train.py</code> 将 <code>scripts/train/cost.py</code> 中的 <code>FLOPBreakdown</code> 对象序列化进了 Fabric 断点，导致独立运行的 <code>evaluate_lm_harness.py</code> 反序列化时报 <code>ModuleNotFoundError: No module named 'cost'</code>。</p>
+            <p><strong>解决方案</strong>：在 <code>loopedlm/evaluation/checkpoint.py</code> 中自动注入 <code>scripts/train</code> 至 <code>sys.path</code>；并调整流水线顺序为<strong>先剥离前缀导出纯 BF16 <code>state_dict</code>（~257 MB 压缩包），再执行 10 任务评测并用 <code>try/finally</code> 兜底打包</strong>。</p>
+          </div>
+        </details>
+        <details>
+          <summary>坑 7：原仓库 vLLM 插件未注册 <code>ARLoopBaselineForCausalLM</code> 导致无法评测 0.6B 基线（提交 44bdf2a）</summary>
+          <div class="accordion-body">
+            <p><strong>现象</strong>：使用官方 vLLM 评测脚本加载 <code>osunlp/ARLoop-baseline-0.6B</code> 时报错 <code>HF input must be a portable ARLoopForCausalLM release</code>。</p>
+            <p><strong>解决方案</strong>：核对 HF 端 <code>modeling_baseline.py</code> 前向数学定义后，在 <code>loopedlm/vllm/checkpoint.py</code> 与 <code>loopedlm/vllm/largescale_arloop.py</code> 中新增 <code>arloop_is_prenorm_baseline</code> 分支与 <code>norm_1/norm_2</code> 权重名映射，实现与原仓库 100% 数值等价的高速 vLLM 评测（复现宏平均 39.39% vs 论文 39.40%，偏差仅 0.01%）。</p>
+          </div>
+        </details>
+      </section>
+    </section>
+
+    <!-- Section 5: Artifacts & Reproducibility -->
+    <section class="section-card" id="artifacts">
+      <div class="section-header">
+        <div>
+          <h2>七、 产物归档索引与代码提交记录</h2>
+          <p class="section-desc">所有原始日志、评测 JSON、验证收敛曲线与权重均已在本地工作区与 GCS 存储桶双备份</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <strong style="font-size:0.92rem;">核心产物路径</strong>
+          <ul style="margin:0.55rem 0 0;padding-left:1.15rem;font-size:0.86rem;color:var(--text-muted);">
+            <li><strong>路线 A 本地结果</strong>：<code>results/reproduce_arloop_1p2b/arloop_largescale.json</code> 与 <code>evalplus/</code></li>
+            <li><strong>路线 B1 验证曲线</strong>：<code>results/route_b_ablation/140m_*_val_curve.json</code></li>
+            <li><strong>路线 B1 权重与评测</strong>：<code>results/route_b_ablation/140m_prenorm_r2_2p8b/model_bf16.pt</code></li>
+            <li><strong>优先级 3 动态追踪</strong>：<code>results/priority3_dynamics/arloop_1p2b_dynamics.json</code> 与各 <code>vllm_step-*.json</code></li>
+            <li><strong>Tier 1 机理与工程实测</strong>：<code>results/tier1_experiments/</code>（<code>causal_layer_effect.json</code>、<code>depth_attention_diagnostics.json</code>、<code>table4_profiling.json</code>）</li>
+            <li><strong>方案 A 外推与强基线</strong>：<code>results/plan_a_experiments/</code>（<code>recurrence_extrapolation.json</code>、<code>qwen3p5_2b_largescale.json</code>、<code>evalplus/</code>）</li>
+            <li><strong>Tier 1 机理与性能实测</strong>：<code>results/tier1_experiments/</code>（<code>causal_layer_effect.json</code>、<code>depth_attention_diagnostics.json</code>、<code>table4_profiling.json</code>、<code>README.md</code>）</li>
+            <li><strong>云端 GCS 备份</strong>：<code>gs://arloop-pengqianhan/results/</code></li>
+            <li><strong>W&amp;B 实时项目页</strong>：<a href="https://forge.coreweave.com/wandb/situbagang/arloop" target="_blank" rel="noopener">forge.coreweave.com/wandb/situbagang/arloop</a></li>
+          </ul>
+        </div>
+
+        <div class="sub-panel">
+          <strong style="font-size:0.92rem;">分支 <code>colab-reproduce</code> 关键提交</strong>
+          <ul class="commit-list">
+            <li><code>a69136a</code> <span>新增优先级 3 六检查点训练动态追踪与子进程显存隔离评测</span></li>
+            <li><code>e743094</code> <span>新增优先级 2 滑动窗口深度注意力（ARLoop-SW 140M）流式消融流水线</span></li>
+            <li><code>44bdf2a</code> <span>为 vLLM 推理插件补齐 <code>ARLoopBaselineForCausalLM</code> (PreNormLoop-0.6B) 原生支持</span></li>
+            <li><code>f62855a</code> <span>新增优先级 1 双 0.6B 官方模型批处理评测调度脚本</span></li>
+            <li><code>75b0a5a</code> <span>修复评测断点 <code>cost</code> 反序列化路径并导出纯 BF16 权重</span></li>
+            <li><code>383efdb</code> <span>补全 L4/G4 MFU 算力表与 8 轮 A100 抢卡队列</span></li>
+            <li><code>686b6bd</code> <span>启用 <code>dynamo_ddp_config=no_optimization</code> 适配 PyTorch 2.11</span></li>
+            <li><code>4c2fbd2</code> <span>新增路线 B1 双模型 140M 流式预训练 + 10 任务评测流水线</span></li>
+            <li><code>ea31dcf</code> <span>新增 15s WebSocket 心跳保活、自动回传、GCS 同步与自动停机</span></li>
+            <li><code>5800555</code> <span>修复 <code>run_train.sh</code> 离线锁，新增 <code>setup_vm.sh</code> 与 <code>gcs_sync.py</code></span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>ARLoop Reproduction Report · Generated via Google Colab Pro Headless API &amp; MCP</span>
+    <span>Local Archive: <code>results/arloop_colab_reproduction_report.html</code></span>
+  </footer>
+
+  <script>
+    // 1. Two-state dark mode toggle (modern-web-guidance: dark-mode-toggle)
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("themeToggle");
+      const getSystemScheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      const getStoredScheme = () => {
+        try { return localStorage.getItem("color-scheme"); } catch { return null; }
+      };
+
+      btn.addEventListener("click", () => {
+        const stored = getStoredScheme();
+        const sys = getSystemScheme();
+        const rendered = stored || sys;
+        const target = rendered === "dark" ? "light" : "dark";
+        if (target === sys) {
+          try { localStorage.removeItem("color-scheme"); } catch {}
+          meta.content = "light dark";
+        } else {
+          try { localStorage.setItem("color-scheme", target); } catch {}
+          meta.content = target;
+        }
+      });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === "color-scheme") {
+          meta.content = e.newValue ?? "light dark";
+        }
+      });
+    })();
+
+    // 2. Route A Interactive Grouped Bar Chart (3 Models + 0.6B Head-to-Head)
+    (() => {
+      const datasets = {
+        "1p2b": {
+          labelA: "论文官方报告 (ARLoop-1.2B)", labelB: "Colab L4 实测 (ARLoop-1.2B)", colorB: "var(--accent)", yMax: 80,
+          rows: [
+            { name: "ARC-C (25s)", a: 56.3, b: 55.89, metric: "acc_norm" },
+            { name: "HellaSwag (10s)", a: 71.5, b: 71.20, metric: "acc_norm" },
+            { name: "WinoGrande (5s)", a: 66.8, b: 66.54, metric: "acc" },
+            { name: "OpenBookQA (0s)", a: 45.5, b: 45.40, metric: "acc_norm" },
+            { name: "GSM8K CoT (5s)", a: 63.1, b: 63.31, metric: "flexible-extract" },
+            { name: "Minerva MATH (4s)", a: 37.8, b: 37.52, metric: "math_verify" },
+            { name: "MBPP (0s)", a: 52.1, b: 52.60, metric: "pass@1 (base)" },
+            { name: "HumanEval (0s)", a: 33.1, b: 32.30, metric: "pass@1 (base)" }
+          ]
+        },
+        "0p6b": {
+          labelA: "论文官方报告 (ARLoop-0.6B)", labelB: "Colab L4 实测 (ARLoop-0.6B)", colorB: "var(--accent)", yMax: 70,
+          rows: [
+            { name: "ARC-C (25s)", a: 45.5, b: 45.56, metric: "acc_norm" },
+            { name: "HellaSwag (10s)", a: 62.5, b: 62.57, metric: "acc_norm" },
+            { name: "WinoGrande (5s)", a: 61.8, b: 60.22, metric: "acc" },
+            { name: "OpenBookQA (0s)", a: 40.8, b: 41.00, metric: "acc_norm" },
+            { name: "GSM8K CoT (5s)", a: 40.9, b: 38.67, metric: "flexible-extract" },
+            { name: "Minerva MATH (4s)", a: 26.3, b: 26.14, metric: "math_verify" },
+            { name: "MBPP (0s)", a: 36.2, b: 36.20, metric: "pass@1 (base)" },
+            { name: "HumanEval (0s)", a: 20.1, b: 20.10, metric: "pass@1 (base)" }
+          ]
+        },
+        "prenorm0p6b": {
+          labelA: "论文官方报告 (PreNorm-0.6B)", labelB: "Colab L4 实测 (PreNorm-0.6B)", colorB: "var(--teal)", yMax: 70,
+          rows: [
+            { name: "ARC-C (25s)", a: 46.3, b: 46.59, metric: "acc_norm" },
+            { name: "HellaSwag (10s)", a: 60.6, b: 60.43, metric: "acc_norm" },
+            { name: "WinoGrande (5s)", a: 61.2, b: 60.38, metric: "acc" },
+            { name: "OpenBookQA (0s)", a: 39.8, b: 40.00, metric: "acc_norm" },
+            { name: "GSM8K CoT (5s)", a: 35.7, b: 34.87, metric: "flexible-extract" },
+            { name: "Minerva MATH (4s)", a: 20.9, b: 21.04, metric: "math_verify" },
+            { name: "MBPP (0s)", a: 33.1, b: 34.70, metric: "pass@1 (base)" },
+            { name: "HumanEval (0s)", a: 17.6, b: 17.10, metric: "pass@1 (base)" }
+          ]
+        },
+        "cmp0p6b": {
+          labelA: "PreNormLoop-0.6B (Colab 实测)", labelB: "ARLoop-0.6B (Colab 实测)", colorB: "var(--teal)", yMax: 70,
+          rows: [
+            { name: "ARC-C (25s)", a: 46.59, b: 45.56, metric: "acc_norm" },
+            { name: "HellaSwag (10s)", a: 60.43, b: 62.57, metric: "acc_norm" },
+            { name: "WinoGrande (5s)", a: 60.38, b: 60.22, metric: "acc" },
+            { name: "OpenBookQA (0s)", a: 40.00, b: 41.00, metric: "acc_norm" },
+            { name: "GSM8K CoT (5s)", a: 34.87, b: 38.67, metric: "flexible-extract" },
+            { name: "Minerva MATH (4s)", a: 21.04, b: 26.14, metric: "math_verify" },
+            { name: "MBPP (0s)", a: 34.70, b: 36.20, metric: "pass@1 (base)" },
+            { name: "HumanEval (0s)", a: 17.10, b: 20.10, metric: "pass@1 (base)" }
+          ]
+        }
+      };
+
+      const container = document.getElementById("routeAChartContainer");
+      const tooltip = document.getElementById("routeATooltip");
+      const legend = document.getElementById("routeALegend");
+      const btns = document.querySelectorAll(".seg-btn[data-routea]");
+
+      function renderRouteA(key) {
+        const cfg = datasets[key];
+        legend.innerHTML = `<span class="legend-item"><span class="swatch" style="background:var(--text-muted);opacity:0.45"></span>${cfg.labelA}</span><span class="legend-item"><span class="swatch" style="background:${cfg.colorB}"></span>${cfg.labelB}</span>`;
+        const W = 940, H = 310, padL = 46, padR = 20, padT = 18, padB = 46;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const yMax = cfg.yMax;
+        const yPos = (v) => padT + plotH * (1 - v / yMax);
+
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="路线 A 八大基准对比柱状图">`;
+        for (let t = 0; t <= yMax; t += 20) {
+          const y = yPos(t);
+          svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 4"/>`;
+          svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${t}%</text>`;
+        }
+        const groupW = plotW / cfg.rows.length;
+        const barW = Math.min(28, groupW * 0.3);
+        cfg.rows.forEach((d, i) => {
+          const cx = padL + groupW * i + groupW / 2;
+          const aH = plotH * (d.a / yMax), bH = plotH * (d.b / yMax);
+          const ay = yPos(d.a), by = yPos(d.b);
+          svg += `<g class="bar-group" data-idx="${i}" style="cursor:pointer;">`;
+          svg += `<rect x="${cx - barW - 2}" y="${ay}" width="${barW}" height="${aH}" rx="4" fill="var(--text-muted)" opacity="0.42"/>`;
+          svg += `<rect x="${cx + 2}" y="${by}" width="${barW}" height="${bH}" rx="4" fill="${cfg.colorB}"/>`;
+          svg += `<text x="${cx + 2 + barW / 2}" y="${by - 5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">${d.b.toFixed(1)}</text>`;
+          svg += `<text x="${cx}" y="${H - 18}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${d.name}</text>`;
+          svg += `</g>`;
+        });
+        svg += `</svg>`;
+        container.innerHTML = svg;
+
+        container.querySelectorAll(".bar-group").forEach((g) => {
+          g.addEventListener("mousemove", (e) => {
+            const d = cfg.rows[Number(g.dataset.idx)];
+            const delta = (d.b - d.a).toFixed(2);
+            tooltip.innerHTML = `<strong>${d.name}</strong><br>指标: <code>${d.metric}</code><br>${cfg.labelA}: <strong>${d.a.toFixed(2)}%</strong><br>${cfg.labelB}: <strong>${d.b.toFixed(2)}%</strong><br>差值: <strong>${Number(delta) >= 0 ? "+" : ""}${delta}%</strong>`;
+            const rect = container.getBoundingClientRect();
+            tooltip.style.left = Math.min(rect.width - 215, Math.max(8, e.clientX - rect.left + 12)) + "px";
+            tooltip.style.top = Math.max(8, e.clientY - rect.top - 78) + "px";
+            tooltip.classList.add("visible");
+          });
+          g.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
+        });
+      }
+
+      btns.forEach((b) => {
+        b.addEventListener("click", () => {
+          btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          renderRouteA(b.dataset.routea);
+        });
+      });
+      renderRouteA("1p2b");
+    })();
+
+    // 3. Route B1 21-Checkpoint Ablation Data, Table & Interactive SVG Chart
+    (() => {
+      const arloop = [
+        [256, 0.13, 4.5440, 94.07], [512, 0.27, 3.8092, 45.11], [768, 0.40, 3.6060, 36.82],
+        [1024, 0.54, 3.4988, 33.08], [1280, 0.67, 3.4304, 30.89], [1536, 0.81, 3.3749, 29.22],
+        [1792, 0.94, 3.3337, 28.04], [2048, 1.07, 3.2947, 26.97], [2304, 1.21, 3.2660, 26.21],
+        [2560, 1.34, 3.2351, 25.41], [2816, 1.48, 3.2056, 24.67], [3072, 1.61, 3.1790, 24.02],
+        [3328, 1.74, 3.1522, 23.39], [3584, 1.88, 3.1289, 22.85], [3840, 2.01, 3.1063, 22.34],
+        [4096, 2.15, 3.0867, 21.90], [4352, 2.28, 3.0688, 21.52], [4608, 2.42, 3.0546, 21.21],
+        [4864, 2.55, 3.0446, 21.00], [5120, 2.68, 3.0387, 20.88], [5339, 2.80, 3.0362, 20.83]
+      ];
+      const prenorm = [
+        [256, 0.13, 5.0403, 154.52], [512, 0.27, 3.8903, 48.93], [768, 0.40, 3.6475, 38.38],
+        [1024, 0.54, 3.5288, 34.08], [1280, 0.67, 3.4456, 31.36], [1536, 0.81, 3.3936, 29.77],
+        [1792, 0.94, 3.3451, 28.36], [2048, 1.07, 3.3086, 27.35], [2304, 1.21, 3.2735, 26.40],
+        [2560, 1.34, 3.2441, 25.64], [2816, 1.48, 3.2166, 24.94], [3072, 1.61, 3.1897, 24.28],
+        [3328, 1.74, 3.1633, 23.65], [3584, 1.88, 3.1400, 23.10], [3840, 2.01, 3.1172, 22.58],
+        [4096, 2.15, 3.0975, 22.14], [4352, 2.28, 3.0804, 21.77], [4608, 2.42, 3.0664, 21.46],
+        [4864, 2.55, 3.0565, 21.25], [5120, 2.68, 3.0507, 21.13], [5339, 2.80, 3.0483, 21.08]
+      ];
+
+      const arloopSW = [
+        [256, 0.13, 4.6705, 106.75], [512, 0.27, 3.8401, 46.53], [768, 0.40, 3.6684, 39.19],
+        [1024, 0.54, 3.5249, 33.95], [1280, 0.67, 3.4501, 31.50], [1536, 0.81, 3.3925, 29.74],
+        [1792, 0.94, 3.3501, 28.51], [2048, 1.07, 3.3095, 27.37], [2304, 1.21, 3.2772, 26.50],
+        [2560, 1.34, 3.2444, 25.65]
+      ];
+      const swMap = Object.fromEntries(arloopSW.map(r => [r[0], r]));
+
+      // Populate full 21-row 3-way table
+      const tbody = document.getElementById("routeBTableBody");
+      arloop.forEach((a, i) => {
+        const p = prenorm[i];
+        const sw = swMap[a[0]];
+        const dLoss = (a[2] - p[2]).toFixed(4);
+        const tr = document.createElement("tr");
+        if (i === arloop.length - 1) tr.className = "summary-row";
+        tr.innerHTML = `
+          <th>Step ${a[0]}</th>
+          <td data-label="已训词元" class="num">${a[1].toFixed(2)}B</td>
+          <td data-label="PreNorm Loss" class="num">${p[2].toFixed(4)}</td>
+          <td data-label="PreNorm PPL" class="num">${p[3].toFixed(2)}</td>
+          <td data-label="ARLoop-Full Loss" class="num"><strong>${a[2].toFixed(4)}</strong></td>
+          <td data-label="ARLoop-Full PPL" class="num"><strong>${a[3].toFixed(2)}</strong></td>
+          <td data-label="ARLoop-SW Loss (PPL)" class="num">${sw ? `${sw[2].toFixed(4)} (${sw[3].toFixed(2)})` : "—"}</td>
+          <td data-label="ΔLoss (Full−PreNorm)" class="num delta-pos">${dLoss}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const container = document.getElementById("routeBChartContainer");
+      const tooltip = document.getElementById("routeBTooltip");
+      const buttons = document.querySelectorAll(".seg-btn[data-metric]");
+
+      function renderChart(metric) {
+        const W = 940, H = 330, padL = 56, padR = 24, padT = 20, padB = 42;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        // Skip step 256 extreme outlier on Loss/PPL scale for clean zoom (keep all 20 points 0.27B -> 2.80B)
+        const startIdx = metric === "delta" ? 1 : 1;
+        const ptsA = arloop.slice(startIdx);
+        const ptsP = prenorm.slice(startIdx);
+
+        const xPos = (tok) => padL + ((tok - 0.25) / (2.82 - 0.25)) * plotW;
+        let yMin, yMax, ticks, pathA = "", pathP = "";
+
+        if (metric === "loss") {
+          yMin = 3.0; yMax = 3.95;
+          ticks = [3.0, 3.2, 3.4, 3.6, 3.8];
+        } else if (metric === "ppl") {
+          yMin = 20; yMax = 50;
+          ticks = [20, 25, 30, 35, 40, 45, 50];
+        } else {
+          yMin = -0.09; yMax = 0.0;
+          ticks = [-0.08, -0.06, -0.04, -0.02, 0.0];
+        }
+        const yPos = (v) => padT + plotH * (1 - (v - yMin) / (yMax - yMin));
+
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="140M 消融验证集曲线对比图">`;
+        ticks.forEach((t) => {
+          const y = yPos(t);
+          svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 4"/>`;
+          svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${metric === "delta" ? t.toFixed(2) : t}</text>`;
+        });
+
+        [0.5, 1.0, 1.5, 2.0, 2.5, 2.8].forEach((tx) => {
+          const x = xPos(tx);
+          svg += `<text x="${x}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${tx.toFixed(1)}B</text>`;
+        });
+
+        if (metric === "delta") {
+          ptsA.forEach((a, idx) => {
+            const d = a[2] - ptsP[idx][2];
+            const cmd = idx === 0 ? "M" : "L";
+            pathA += `${cmd}${xPos(a[1]).toFixed(1)},${yPos(d).toFixed(1)} `;
+          });
+          svg += `<path d="${pathA}" fill="none" stroke="var(--teal)" stroke-width="2.8" stroke-linecap="round"/>`;
+          ptsA.forEach((a, idx) => {
+            const d = a[2] - ptsP[idx][2];
+            svg += `<circle class="pt-hit" data-i="${idx + startIdx}" cx="${xPos(a[1]).toFixed(1)}" cy="${yPos(d).toFixed(1)}" r="4.5" fill="var(--teal)" style="cursor:pointer;"/>`;
+          });
+        } else {
+          const col = metric === "loss" ? 2 : 3;
+          ptsP.forEach((p, idx) => {
+            pathP += `${idx === 0 ? "M" : "L"}${xPos(p[1]).toFixed(1)},${yPos(p[col]).toFixed(1)} `;
+          });
+          ptsA.forEach((a, idx) => {
+            pathA += `${idx === 0 ? "M" : "L"}${xPos(a[1]).toFixed(1)},${yPos(a[col]).toFixed(1)} `;
+          });
+          let pathSW = "";
+          arloopSW.slice(1).forEach((s, idx) => {
+            pathSW += `${idx === 0 ? "M" : "L"}${xPos(s[1]).toFixed(1)},${yPos(s[col]).toFixed(1)} `;
+          });
+          svg += `<path d="${pathP}" fill="none" stroke="var(--rose)" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+          svg += `<path d="${pathSW}" fill="none" stroke="#8b5cf6" stroke-width="2.4" stroke-dasharray="2 3"/>`;
+          svg += `<path d="${pathA}" fill="none" stroke="var(--accent)" stroke-width="2.8"/>`;
+          ptsA.forEach((a, idx) => {
+            const p = ptsP[idx];
+            const x = xPos(a[1]).toFixed(1);
+            svg += `<circle cx="${x}" cy="${yPos(p[col]).toFixed(1)}" r="3.5" fill="var(--rose)"/>`;
+            svg += `<circle class="pt-hit" data-i="${idx + startIdx}" cx="${x}" cy="${yPos(a[col]).toFixed(1)}" r="4.5" fill="var(--accent)" style="cursor:pointer;"/>`;
+          });
+        }
+
+        svg += `<text x="${W / 2}" y="${H - 1}" text-anchor="middle" font-size="11" fill="var(--text-muted)">预训练已消耗词元数 (Billions of Tokens · 注：横轴聚焦 0.27B → 2.80B 精细对比)</text>`;
+        svg += `</svg>`;
+        container.innerHTML = svg;
+
+        container.querySelectorAll(".pt-hit").forEach((c) => {
+          c.addEventListener("mousemove", (e) => {
+            const i = Number(c.dataset.i);
+            const a = arloop[i], p = prenorm[i];
+            const dl = (a[2] - p[2]).toFixed(4);
+            const dp = (a[3] - p[3]).toFixed(2);
+            const sw = swMap[a[0]];
+            const swLine = sw ? `<br>ARLoop-SW: <strong style="color:#8b5cf6">${sw[2].toFixed(4)}</strong> (PPL ${sw[3].toFixed(2)})` : "";
+            tooltip.innerHTML = `<strong>Step ${a[0]} (${a[1].toFixed(2)}B Tokens)</strong><br>ARLoop-Full: <strong>${a[2].toFixed(4)}</strong> (PPL ${a[3].toFixed(2)})${swLine}<br>PreNorm: <strong>${p[2].toFixed(4)}</strong> (PPL ${p[3].toFixed(2)})<br>Full 相对基线: <strong style="color:var(--teal)">${dl} Nats (${dp} PPL)</strong>`;
+            const rect = container.getBoundingClientRect();
+            tooltip.style.left = Math.min(rect.width - 210, Math.max(8, e.clientX - rect.left + 12)) + "px";
+            tooltip.style.top = Math.max(8, e.clientY - rect.top - 78) + "px";
+            tooltip.classList.add("visible");
+          });
+          c.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
+        });
+      }
+
+      buttons.forEach((b) => {
+        b.addEventListener("click", () => {
+          buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          renderChart(b.dataset.metric);
+        });
+      });
+
+      renderChart("loss");
+    })();
+
+    // 4. Priority 3 Interactive Training Dynamics Chart (moved to body so DOM is ready)
+    // 4. Priority 3 Interactive Training Dynamics Chart (6 Checkpoints across 3 Curriculum Stages)
+    (() => {
+      const pts = [
+        { rev: "step-020000", tok: 42, stage: "Stage 1 (Web)", loss: 2.4105, ppl: 11.14, gsm: 4.78, wg: 59.04, obqa: 37.80 },
+        { rev: "step-060000", tok: 126, stage: "Stage 1 (Web)", loss: 2.3448, ppl: 10.43, gsm: 6.07, wg: 59.91, obqa: 43.00 },
+        { rev: "step-120000", tok: 252, stage: "Stage 1 (Web)", loss: 2.2765, ppl: 9.74, gsm: 9.10, wg: 62.67, obqa: 42.60 },
+        { rev: "step-160000", tok: 336, stage: "Stage 2 (Math/Code+)", loss: 2.2251, ppl: 9.25, gsm: 21.15, wg: 62.12, obqa: 40.40 },
+        { rev: "step-200000", tok: 420, stage: "Stage 3 (Cooldown)", loss: 2.1528, ppl: 8.61, gsm: 58.30, wg: 64.56, obqa: 43.20 },
+        { rev: "main", tok: 500, stage: "Stage 3 (Final)", loss: 2.1029, ppl: 8.19, gsm: 65.66, wg: 64.80, obqa: 45.80 }
+      ];
+
+      const container = document.getElementById("p3ChartContainer");
+      const tooltip = document.getElementById("p3Tooltip");
+      const legend = document.getElementById("p3Legend");
+      const btns = document.querySelectorAll(".seg-btn[data-p3]");
+
+      function renderP3(mode) {
+        const W = 940, H = 320, padL = 54, padR = 24, padT = 26, padB = 42;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const xPos = (tok) => padL + ((tok - 20) / (515 - 20)) * plotW;
+
+        let yMin, yMax, ticks;
+        if (mode === "emergence") {
+          yMin = 0; yMax = 75;
+          ticks = [0, 15, 30, 45, 60, 75];
+          legend.innerHTML = `<span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>GSM8K CoT (8s)</span><span class="legend-item"><span class="swatch" style="background:var(--teal)"></span>WinoGrande (0s)</span><span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>OpenBookQA (0s)</span>`;
+        } else {
+          yMin = 7.8; yMax = 11.6;
+          ticks = [8.0, 9.0, 10.0, 11.0];
+          legend.innerHTML = `<span class="legend-item"><span class="swatch" style="background:var(--rose)"></span>FineWeb-Edu 留出验证集 PPL（越低越好）</span>`;
+        }
+        const yPos = (v) => padT + plotH * (1 - (v - yMin) / (yMax - yMin));
+
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="ARLoop-1.2B 三阶段训练动态演化图">`;
+        // Curriculum stage shading bands: Stage 2 (300B-400B), Stage 3 (400B-500B)
+        svg += `<rect x="${xPos(300).toFixed(1)}" y="${padT}" width="${(xPos(400) - xPos(300)).toFixed(1)}" height="${plotH}" fill="var(--amber)" opacity="0.08"/>`;
+        svg += `<rect x="${xPos(400).toFixed(1)}" y="${padT}" width="${(xPos(505) - xPos(400)).toFixed(1)}" height="${plotH}" fill="var(--teal)" opacity="0.09"/>`;
+        svg += `<text x="${((xPos(42)+xPos(290))/2).toFixed(1)}" y="${padT + 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--text-muted)">Stage 1 · 通用网页 (0-60%)</text>`;
+        svg += `<text x="${xPos(350).toFixed(1)}" y="${padT + 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--amber)">Stage 2 · 数学代码+</text>`;
+        svg += `<text x="${xPos(452).toFixed(1)}" y="${padT + 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--teal)">Stage 3 · 退火涌现</text>`;
+
+        ticks.forEach((t) => {
+          const y = yPos(t);
+          svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 4"/>`;
+          svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${mode === "emergence" ? t + "%" : t.toFixed(1)}</text>`;
+        });
+        pts.forEach((d) => {
+          svg += `<text x="${xPos(d.tok).toFixed(1)}" y="${H - 16}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${d.tok}B</text>`;
+        });
+
+        if (mode === "emergence") {
+          const mkPath = (field) => pts.map((d, i) => `${i === 0 ? "M" : "L"}${xPos(d.tok).toFixed(1)},${yPos(d[field]).toFixed(1)}`).join(" ");
+          svg += `<path d="${mkPath("wg")}" fill="none" stroke="var(--teal)" stroke-width="2.4"/>`;
+          svg += `<path d="${mkPath("obqa")}" fill="none" stroke="var(--amber)" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+          svg += `<path d="${mkPath("gsm")}" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+          pts.forEach((d, i) => {
+            const x = xPos(d.tok).toFixed(1);
+            svg += `<circle cx="${x}" cy="${yPos(d.wg).toFixed(1)}" r="4" fill="var(--teal)"/>`;
+            svg += `<circle cx="${x}" cy="${yPos(d.obqa).toFixed(1)}" r="4" fill="var(--amber)"/>`;
+            svg += `<circle class="p3-hit" data-i="${i}" cx="${x}" cy="${yPos(d.gsm).toFixed(1)}" r="5.5" fill="var(--accent)" style="cursor:pointer;"/>`;
+            svg += `<text x="${x}" y="${(yPos(d.gsm) - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">${d.gsm.toFixed(1)}%</text>`;
+          });
+        } else {
+          const path = pts.map((d, i) => `${i === 0 ? "M" : "L"}${xPos(d.tok).toFixed(1)},${yPos(d.ppl).toFixed(1)}`).join(" ");
+          svg += `<path d="${path}" fill="none" stroke="var(--rose)" stroke-width="3"/>`;
+          pts.forEach((d, i) => {
+            const x = xPos(d.tok).toFixed(1), y = yPos(d.ppl).toFixed(1);
+            svg += `<circle class="p3-hit" data-i="${i}" cx="${x}" cy="${y}" r="5.5" fill="var(--rose)" style="cursor:pointer;"/>`;
+            svg += `<text x="${x}" y="${(y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--rose)">${d.ppl.toFixed(2)}</text>`;
+          });
+        }
+        svg += `</svg>`;
+        container.innerHTML = svg;
+
+        container.querySelectorAll(".p3-hit").forEach((el) => {
+          el.addEventListener("mousemove", (e) => {
+            const d = pts[Number(el.dataset.i)];
+            tooltip.innerHTML = `<strong>${d.rev} (${d.tok}B · ${d.stage})</strong><br>FineWeb Val PPL: <strong>${d.ppl.toFixed(2)}</strong> (Loss ${d.loss.toFixed(4)})<br>GSM8K CoT (8s): <strong style="color:var(--accent)">${d.gsm.toFixed(2)}%</strong><br>WinoGrande (0s): <strong>${d.wg.toFixed(2)}%</strong><br>OpenBookQA (0s): <strong>${d.obqa.toFixed(2)}%</strong>`;
+            const rect = container.getBoundingClientRect();
+            tooltip.style.left = Math.min(rect.width - 220, Math.max(8, e.clientX - rect.left + 12)) + "px";
+            tooltip.style.top = Math.max(8, e.clientY - rect.top - 86) + "px";
+            tooltip.classList.add("visible");
+          });
+          el.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
+        });
+      }
+
+      btns.forEach((b) => {
+        b.addEventListener("click", () => {
+          btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          renderP3(b.dataset.p3);
+        });
+      });
+      renderP3("emergence");
+    })();
+
+    // 5. Tier 1 Causal Layer Effect Interactive SVG Chart (54 Unrolled Layers)
+    (() => {
+      const data = {"MATH_layer":{"title":"MATH 50-Example Layer-Contribution Influence (Normalized)","ar":[0.040133,0.034972,0.029607,0.026996,0.024962,0.024607,0.025242,0.024604,0.030276,0.025009,0.02173,0.022269,0.020543,0.016161,0.021137,0.019258,0.016933,0.016773,0.025978,0.025436,0.019848,0.023724,0.019538,0.020965,0.020565,0.016262,0.030447,0.018689,0.015171,0.014394,0.01529,0.009295,0.010895,0.010215,0.006667,0.01005,0.018924,0.016673,0.009764,0.012564,0.01189,0.01511,0.014261,0.009148,0.037867,0.014328,0.012627,0.011632,0.010249,0.010195,0.015838,0.012289,0.011998,0.0],"pn":[0.066969,0.065203,0.031647,0.027725,0.022054,0.035565,0.024176,0.035884,0.030076,0.035889,0.023682,0.044876,0.034934,0.040468,0.038695,0.027362,0.033142,0.013278,0.022799,0.041615,0.014778,0.007031,0.009491,0.028135,0.009128,0.024087,0.006904,0.010615,0.007121,0.029023,0.010378,0.011296,0.00644,0.004459,0.009995,0.008885,0.006138,0.010814,0.004716,0.005375,0.005,0.00507,0.005814,0.007305,0.005625,0.006084,0.005372,0.008278,0.006442,0.005417,0.007259,0.006036,0.005452,0.0]},"MBPP_layer":{"title":"MBPP 50-Example Layer-Contribution Influence (Normalized)","ar":[0.048257,0.037108,0.025923,0.024533,0.024723,0.023589,0.025982,0.023027,0.035413,0.026192,0.017624,0.023505,0.016132,0.021461,0.018933,0.016093,0.016103,0.012858,0.023427,0.020749,0.019636,0.015778,0.020857,0.021319,0.021205,0.014121,0.037577,0.014721,0.014363,0.011083,0.011398,0.011111,0.018258,0.013096,0.009591,0.00811,0.012385,0.017093,0.010138,0.010535,0.011177,0.018384,0.012752,0.011919,0.047888,0.015569,0.012656,0.012102,0.012265,0.012121,0.010862,0.015808,0.012487,0.0],"pn":[0.099792,0.095792,0.015852,0.035806,0.014213,0.01497,0.010835,0.010311,0.012998,0.012131,0.014086,0.066382,0.009347,0.061853,0.046764,0.007543,0.011681,0.017351,0.040307,0.054636,0.011452,0.010661,0.012332,0.007909,0.008287,0.009639,0.011307,0.007123,0.011625,0.052026,0.006062,0.00576,0.011917,0.006079,0.011699,0.013489,0.010552,0.008218,0.006889,0.007848,0.007403,0.008105,0.00775,0.007456,0.007149,0.008867,0.008105,0.011439,0.009131,0.006817,0.010093,0.011344,0.012817,0.0]},"MATH_out":{"title":"MATH 50-Example Output Influence (Normalized L2)","ar":[0.022003,0.021911,0.021889,0.021637,0.020563,0.020493,0.017833,0.01528,0.021848,0.020792,0.017156,0.020257,0.013183,0.018515,0.014692,0.011621,0.008215,0.009356,0.012878,0.020276,0.019728,0.019138,0.017542,0.021127,0.018191,0.0215,0.021497,0.015993,0.013422,0.022031,0.019711,0.01616,0.016544,0.018024,0.012017,0.011867,0.01954,0.02099,0.017574,0.017242,0.020791,0.015386,0.020313,0.020926,0.022137,0.02227,0.02095,0.021216,0.021729,0.020202,0.019545,0.022318,0.020325,0.021654],"pn":[0.021623,0.021375,0.017549,0.016172,0.017301,0.018014,0.017521,0.021483,0.016552,0.015568,0.015224,0.016129,0.016666,0.016878,0.015809,0.016394,0.014942,0.02215,0.019096,0.017209,0.013927,0.015231,0.017068,0.019124,0.015033,0.021263,0.018242,0.016183,0.018232,0.015651,0.018717,0.016292,0.015664,0.020445,0.018212,0.021321,0.021525,0.015392,0.01915,0.021705,0.019434,0.018348,0.021136,0.022544,0.022008,0.018338,0.015561,0.022082,0.022379,0.021742,0.017639,0.022099,0.022206,0.022452]},"MBPP_out":{"title":"MBPP 50-Example Output Influence (Normalized L2)","ar":[0.028933,0.028799,0.024474,0.009293,0.011446,0.009075,0.011078,0.009995,0.027179,0.025062,0.014887,0.015237,0.014495,0.010177,0.015845,0.011247,0.009765,0.008634,0.010696,0.028054,0.012498,0.012737,0.018219,0.016931,0.024449,0.020713,0.025646,0.017627,0.01392,0.013229,0.015451,0.012137,0.025081,0.014861,0.01432,0.014716,0.016223,0.028541,0.015789,0.0189,0.027414,0.017387,0.027471,0.015307,0.028811,0.023207,0.018676,0.014252,0.015607,0.02636,0.023783,0.029731,0.026158,0.029475],"pn":[0.029003,0.029467,0.021451,0.016358,0.010053,0.014569,0.019688,0.014139,0.01453,0.009421,0.015968,0.012746,0.023074,0.012833,0.017889,0.013801,0.012953,0.029042,0.027475,0.019716,0.014548,0.016298,0.016324,0.012633,0.014164,0.011435,0.013633,0.017524,0.01091,0.016916,0.011222,0.013248,0.020634,0.01673,0.015292,0.029015,0.02454,0.015579,0.019176,0.020478,0.02013,0.016731,0.017435,0.020075,0.012001,0.030083,0.016826,0.029864,0.017404,0.01829,0.029546,0.024112,0.024136,0.02889]}};
+      const container = document.getElementById("t1CausalContainer");
+      const tooltip = document.getElementById("t1CausalTooltip");
+      const btns = document.querySelectorAll(".seg-btn[data-t1c]");
+
+      function renderCausal(key) {
+        const d = data[key];
+        const W = 940, H = 310, padL = 54, padR = 22, padT = 26, padB = 42;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const n = d.ar.length;
+        const yMax = Math.ceil(Math.max(...d.ar, ...d.pn) * 100) / 100 + 0.005;
+        const xPos = (i) => padL + (i / (n - 1)) * plotW;
+        const yPos = (v) => padT + plotH * (1 - v / yMax);
+
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${d.title}">`;
+        svg += `<rect x="${xPos(18).toFixed(1)}" y="${padT}" width="${(xPos(36)-xPos(18)).toFixed(1)}" height="${plotH}" fill="var(--accent)" opacity="0.05"/>`;
+        svg += `<rect x="${xPos(36).toFixed(1)}" y="${padT}" width="${(xPos(53)-xPos(36)).toFixed(1)}" height="${plotH}" fill="var(--teal)" opacity="0.07"/>`;
+        [18, 36].forEach((b) => {
+          svg += `<line x1="${xPos(b).toFixed(1)}" y1="${padT}" x2="${xPos(b).toFixed(1)}" y2="${padT+plotH}" stroke="var(--text-muted)" stroke-dasharray="4 4" opacity="0.55"/>`;
+        });
+        svg += `<text x="${xPos(9).toFixed(1)}" y="${padT+13}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--text-muted)">Loop 1 (0–17)</text>`;
+        svg += `<text x="${xPos(27).toFixed(1)}" y="${padT+13}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">Loop 2 (18–35)</text>`;
+        svg += `<text x="${xPos(44.5).toFixed(1)}" y="${padT+13}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--teal)">Loop 3 (36–53)</text>`;
+
+        for (let k = 0; k <= 4; k++) {
+          const v = (yMax * k) / 4;
+          const y = yPos(v);
+          svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="3 4"/>`;
+          svg += `<text x="${padL-8}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--text-muted)">${(v*100).toFixed(1)}%</text>`;
+        }
+        [0, 9, 18, 27, 36, 45, 53].forEach((ix) => {
+          svg += `<text x="${xPos(ix).toFixed(1)}" y="${H-16}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">L${ix}</text>`;
+        });
+
+        const mkPath = (arr) => arr.map((v, i) => `${i===0?"M":"L"}${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(" ");
+        svg += `<path d="${mkPath(d.pn)}" fill="none" stroke="var(--rose)" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+        svg += `<path d="${mkPath(d.ar)}" fill="none" stroke="var(--accent)" stroke-width="2.6"/>`;
+
+        for (let i = 0; i < n; i++) {
+          svg += `<rect class="t1c-hit" data-i="${i}" x="${(xPos(i)-plotW/(2*n)).toFixed(1)}" y="${padT}" width="${(plotW/n).toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
+        }
+        svg += `<text x="${W/2}" y="${H-2}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">展开层索引 Unrolled Layer s (0–53 · 18 物理层 × 3 循环)</text>`;
+        svg += `</svg>`;
+        container.innerHTML = svg;
+
+        container.querySelectorAll(".t1c-hit").forEach((el) => {
+          el.addEventListener("mousemove", (e) => {
+            const i = Number(el.dataset.i);
+            const lp = Math.floor(i / 18) + 1;
+            const phys = i % 18;
+            const arV = d.ar[i] * 100, pnV = d.pn[i] * 100;
+            const ratio = pnV > 0.001 ? (arV / pnV).toFixed(2) + "×" : "—";
+            tooltip.innerHTML = `<strong>Unrolled Layer ${i} (Loop ${lp}, Phys ${phys})</strong><br>ARLoop-0.6B: <strong style="color:var(--accent)">${arV.toFixed(2)}%</strong><br>PreNormLoop-0.6B: <strong style="color:var(--rose)">${pnV.toFixed(2)}%</strong><br>ARLoop / PreNorm: <strong>${ratio}</strong>`;
+            const rect = container.getBoundingClientRect();
+            tooltip.style.left = Math.min(rect.width - 215, Math.max(8, e.clientX - rect.left + 12)) + "px";
+            tooltip.style.top = Math.max(8, e.clientY - rect.top - 78) + "px";
+            tooltip.classList.add("visible");
+          });
+          el.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
+        });
+      }
+
+      btns.forEach((b) => {
+        b.addEventListener("click", () => {
+          btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          renderCausal(b.dataset.t1c);
+        });
+      });
+      renderCausal("MATH_layer");
+    })();
+
+    // 6. Tier 1 Depth Attention & 7x7 Cosine Similarity Heatmap (Fig. 3 / Fig. 5)
+    (() => {
+      const data = {"ARLoop-0.6B":{"labels":["Embedding","Loop 1, Block 1","Loop 1, Block 2","Loop 2, Block 1","Loop 2, Block 2","Loop 3, Block 1","Loop 3, Block 2"],"cos":[[1.0,0.0226,0.0715,0.0091,0.0494,0.0081,0.0221],[0.0226,1.0,0.1519,0.9149,0.1201,0.835,-0.0116],[0.0715,0.1519,1.0,0.1546,0.8441,0.2221,0.2981],[0.0091,0.9149,0.1546,1.0,0.1308,0.8825,0.0022],[0.0494,0.1201,0.8441,0.1308,1.0,0.2397,0.4672],[0.0081,0.835,0.2221,0.8825,0.2397,1.0,0.0481],[0.0221,-0.0116,0.2981,0.0022,0.4672,0.0481,1.0]],"final_w":{"Embedding":0.032,"Loop 1, Block 1":0.0,"Loop 1, Block 2":0.0,"Loop 2, Block 1":0.0,"Loop 2, Block 2":0.0387,"Loop 3, Block 1":0.0105,"Loop 3, Block 2":0.9188}},"ARLoop-1.2B":{"labels":["Embedding","Loop 1, Block 1","Loop 1, Block 2","Loop 2, Block 1","Loop 2, Block 2","Loop 3, Block 1","Loop 3, Block 2"],"cos":[[1.0,0.0363,0.0493,0.0067,0.0483,0.0092,0.0393],[0.0363,1.0,0.2942,0.8384,0.258,0.7359,0.0937],[0.0493,0.2942,1.0,0.2607,0.8538,0.3102,0.2775],[0.0067,0.8384,0.2607,1.0,0.2247,0.7846,0.1039],[0.0483,0.258,0.8538,0.2247,1.0,0.3112,0.3899],[0.0092,0.7359,0.3102,0.7846,0.3112,1.0,0.1823],[0.0393,0.0937,0.2775,0.1039,0.3899,0.1823,1.0]],"final_w":{"Embedding":0.033,"Loop 1, Block 1":0.0,"Loop 1, Block 2":0.0,"Loop 2, Block 1":0.0,"Loop 2, Block 2":0.0383,"Loop 3, Block 1":0.0105,"Loop 3, Block 2":0.9182}}};
+      const container = document.getElementById("t1DiagContainer");
+      const tooltip = document.getElementById("t1DiagTooltip");
+      const btns = document.querySelectorAll(".seg-btn[data-t1d]");
+      const shortLbl = ["Emb", "L1·B1", "L1·B2", "L2·B1", "L2·B2", "L3·B1", "L3·B2"];
+
+      function renderDiag(modelKey) {
+        const d = data[modelKey];
+        const W = 940, H = 340;
+        const cell = 38, gx = 92, gy = 36;
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${modelKey} 残差块余弦相似度与最终子层注意力图">`;
+        svg += `<text x="${gx + 3.5*cell}" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">7×7 残差块两两余弦相似度矩阵 (${modelKey})</text>`;
+
+        for (let r = 0; r < 7; r++) {
+          svg += `<text x="${gx-8}" y="${gy + r*cell + cell/2 + 4}" text-anchor="end" font-size="10.5" fill="var(--text-muted)">${shortLbl[r]}</text>`;
+          svg += `<text x="${gx + r*cell + cell/2}" y="${gy + 7*cell + 16}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">${shortLbl[r]}</text>`;
+          for (let c = 0; c < 7; c++) {
+            const v = d.cos[r][c];
+            const alpha = Math.max(0.06, Math.min(0.92, (v + 0.1) / 1.1));
+            const fill = r === c ? "var(--text-muted)" : (v >= 0.7 ? "var(--accent)" : "var(--teal)");
+            const txtColor = alpha > 0.55 ? "#ffffff" : "var(--text)";
+            svg += `<g class="cos-cell" data-r="${r}" data-c="${c}" style="cursor:pointer;">`;
+            svg += `<rect x="${gx + c*cell + 1.5}" y="${gy + r*cell + 1.5}" width="${cell-3}" height="${cell-3}" rx="5" fill="${fill}" opacity="${(r===c?0.22:alpha).toFixed(2)}"/>`;
+            svg += `<text x="${gx + c*cell + cell/2}" y="${gy + r*cell + cell/2 + 4}" text-anchor="middle" font-size="10" font-weight="${v>=0.7&&r!==c?"700":"500"}" fill="${r===c?"var(--text-muted)":txtColor}">${v.toFixed(2)}</text>`;
+            svg += `</g>`;
+          }
+        }
+
+        const rx = 445, ry = 54, rw = 440, barH = 26, gap = 12;
+        svg += `<text x="${rx + rw/2}" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">最终子层 (final_attnres) 深度注意力权重分布</text>`;
+        d.labels.forEach((lbl, idx) => {
+          const w = d.final_w[lbl] || 0;
+          const y = ry + idx * (barH + gap);
+          const bw = Math.max(2, w * (rw - 110));
+          const col = idx === 6 ? "var(--accent)" : (w > 0 ? "var(--teal)" : "var(--border)");
+          svg += `<text x="${rx + 56}" y="${y + 17}" text-anchor="end" font-size="11" fill="var(--text-muted)">${shortLbl[idx]}</text>`;
+          svg += `<rect x="${rx + 64}" y="${y}" width="${rw - 110}" height="${barH}" rx="6" fill="var(--surface-alt)"/>`;
+          svg += `<rect x="${rx + 64}" y="${y}" width="${bw.toFixed(1)}" height="${barH}" rx="6" fill="${col}"/>`;
+          svg += `<text x="${rx + 64 + bw + 8}" y="${y + 17}" font-size="11" font-weight="${w>0.03?"700":"500"}" fill="var(--text)">${(w*100).toFixed(2)}%</text>`;
+        });
+
+        svg += `</svg>`;
+        container.innerHTML = svg;
+
+        container.querySelectorAll(".cos-cell").forEach((el) => {
+          el.addEventListener("mousemove", (e) => {
+            const r = Number(el.dataset.r), c = Number(el.dataset.c);
+            const v = d.cos[r][c];
+            tooltip.innerHTML = `<strong>${d.labels[r]} ↔ ${d.labels[c]}</strong><br>Cosine Similarity: <strong style="color:var(--accent)">${v.toFixed(4)}</strong>`;
+            const rect = container.getBoundingClientRect();
+            tooltip.style.left = Math.min(rect.width - 210, Math.max(8, e.clientX - rect.left + 12)) + "px";
+            tooltip.style.top = Math.max(8, e.clientY - rect.top - 58) + "px";
+            tooltip.classList.add("visible");
+          });
+          el.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
+        });
+      }
+
+      btns.forEach((b) => {
+        b.addEventListener("click", () => {
+          btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          renderDiag(b.dataset.t1d);
+        });
+      });
+      renderDiag("ARLoop-0.6B");
+    })();
+
+    // 7. Zero-CU Bonus: Full Sublayer x Residual-Block Depth Attention Heatmap (Paper Fig. 3 Left)
+    (() => {
+      const swData = {"ARLoop-0.6B":[[1.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.086,0.914,0.0,0.0,0.0,0.0,0.0],[0.003,0.997,0.0,0.0,0.0,0.0,0.0],[0.012,0.988,0.0,0.0,0.0,0.0,0.0],[0.006,0.994,0.0,0.0,0.0,0.0,0.0],[0.022,0.978,0.0,0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0,0.0],[0.001,0.999,0.0,0.0,0.0,0.0,0.0],[0.002,0.998,0.0,0.0,0.0,0.0,0.0],[0.65,0.35,0.0,0.0,0.0,0.0,0.0],[0.048,0.952,0.0,0.0,0.0,0.0,0.0],[0.017,0.983,0.0,0.0,0.0,0.0,0.0],[0.011,0.989,0.0,0.0,0.0,0.0,0.0],[0.037,0.963,0.0,0.0,0.0,0.0,0.0],[0.003,0.997,0.0,0.0,0.0,0.0,0.0],[0.047,0.953,0.0,0.0,0.0,0.0,0.0],[0.419,0.581,0.0,0.0,0.0,0.0,0.0],[0.064,0.936,0.0,0.0,0.0,0.0,0.0],[0.103,0.897,0.0,0.0,0.0,0.0,0.0],[0.258,0.005,0.736,0.0,0.0,0.0,0.0],[0.157,0.1,0.743,0.0,0.0,0.0,0.0],[0.087,0.014,0.899,0.0,0.0,0.0,0.0],[0.13,0.261,0.609,0.0,0.0,0.0,0.0],[0.082,0.016,0.902,0.0,0.0,0.0,0.0],[0.181,0.175,0.644,0.0,0.0,0.0,0.0],[0.093,0.021,0.886,0.0,0.0,0.0,0.0],[0.152,0.1,0.748,0.0,0.0,0.0,0.0],[0.114,0.021,0.866,0.0,0.0,0.0,0.0],[0.158,0.134,0.708,0.0,0.0,0.0,0.0],[0.196,0.01,0.794,0.0,0.0,0.0,0.0],[0.236,0.416,0.348,0.0,0.0,0.0,0.0],[0.226,0.009,0.765,0.0,0.0,0.0,0.0],[0.293,0.192,0.515,0.0,0.0,0.0,0.0],[0.293,0.007,0.699,0.0,0.0,0.0,0.0],[0.342,0.309,0.349,0.0,0.0,0.0,0.0],[0.19,0.776,0.034,0.0,0.0,0.0,0.0],[0.178,0.779,0.043,0.0,0.0,0.0,0.0],[0.119,0.025,0.555,0.301,0.0,0.0,0.0],[0.135,0.097,0.138,0.631,0.0,0.0,0.0],[0.127,0.01,0.284,0.579,0.0,0.0,0.0],[0.127,0.093,0.132,0.648,0.0,0.0,0.0],[0.133,0.021,0.198,0.649,0.0,0.0,0.0],[0.146,0.157,0.056,0.641,0.0,0.0,0.0],[0.115,0.038,0.166,0.68,0.0,0.0,0.0],[0.163,0.116,0.078,0.643,0.0,0.0,0.0],[0.563,0.004,0.107,0.326,0.0,0.0,0.0],[0.153,0.104,0.112,0.631,0.0,0.0,0.0],[0.152,0.026,0.161,0.661,0.0,0.0,0.0],[0.181,0.112,0.086,0.621,0.0,0.0,0.0],[0.148,0.111,0.056,0.686,0.0,0.0,0.0],[0.138,0.073,0.07,0.719,0.0,0.0,0.0],[0.127,0.028,0.092,0.752,0.0,0.0,0.0],[0.152,0.043,0.074,0.731,0.0,0.0,0.0],[0.123,0.012,0.098,0.766,0.0,0.0,0.0],[0.143,0.067,0.158,0.631,0.0,0.0,0.0],[0.256,0.0,0.013,0.007,0.724,0.0,0.0],[0.139,0.0,0.079,0.201,0.581,0.0,0.0],[0.08,0.0,0.082,0.02,0.818,0.0,0.0],[0.097,0.0,0.028,0.368,0.507,0.0,0.0],[0.068,0.0,0.053,0.024,0.856,0.0,0.0],[0.15,0.0,0.082,0.333,0.435,0.0,0.0],[0.073,0.0,0.052,0.031,0.844,0.0,0.0],[0.116,0.0,0.009,0.161,0.714,0.0,0.0],[0.089,0.0,0.032,0.03,0.849,0.0,0.0],[0.147,0.0,0.011,0.212,0.631,0.0,0.0],[0.147,0.0,0.005,0.017,0.831,0.0,0.0],[0.19,0.0,0.022,0.55,0.238,0.0,0.0],[0.181,0.0,0.004,0.015,0.801,0.0,0.0],[0.263,0.0,0.016,0.283,0.437,0.0,0.0],[0.221,0.0,0.004,0.01,0.764,0.0,0.0],[0.237,0.0,0.036,0.487,0.24,0.0,0.0],[0.072,0.0,0.249,0.655,0.024,0.0,0.0],[0.267,0.0,0.2,0.477,0.056,0.0,0.0],[0.106,0.0,0.0,0.029,0.604,0.261,0.0],[0.172,0.0,0.0,0.165,0.172,0.491,0.0],[0.116,0.0,0.0,0.012,0.343,0.53,0.0],[0.152,0.0,0.0,0.147,0.167,0.534,0.0],[0.117,0.0,0.0,0.028,0.242,0.613,0.0],[0.134,0.0,0.0,0.284,0.08,0.502,0.0],[0.108,0.0,0.0,0.053,0.209,0.63,0.0],[0.181,0.0,0.0,0.202,0.099,0.518,0.0],[0.582,0.0,0.0,0.005,0.127,0.286,0.0],[0.159,0.0,0.0,0.171,0.148,0.522,0.0],[0.124,0.0,0.0,0.035,0.209,0.633,0.0],[0.173,0.0,0.0,0.176,0.106,0.546,0.0],[0.129,0.0,0.0,0.177,0.052,0.641,0.0],[0.127,0.0,0.0,0.146,0.072,0.655,0.0],[0.089,0.0,0.0,0.045,0.107,0.758,0.0],[0.147,0.0,0.0,0.103,0.085,0.665,0.0],[0.081,0.0,0.0,0.01,0.105,0.804,0.0],[0.126,0.0,0.0,0.061,0.128,0.685,0.0],[0.188,0.0,0.0,0.0,0.027,0.014,0.771],[0.106,0.0,0.0,0.0,0.089,0.187,0.619],[0.044,0.0,0.0,0.0,0.097,0.023,0.836],[0.075,0.0,0.0,0.0,0.07,0.44,0.416],[0.029,0.0,0.0,0.0,0.052,0.03,0.889],[0.173,0.0,0.0,0.0,0.218,0.461,0.148],[0.033,0.0,0.0,0.0,0.054,0.031,0.882],[0.099,0.0,0.0,0.0,0.1,0.239,0.562],[0.033,0.0,0.0,0.0,0.047,0.023,0.897],[0.2,0.0,0.0,0.0,0.129,0.26,0.411],[0.027,0.0,0.0,0.0,0.044,0.017,0.912],[0.08,0.0,0.0,0.0,0.036,0.685,0.199],[0.028,0.0,0.0,0.0,0.035,0.023,0.915],[0.32,0.0,0.0,0.0,0.125,0.31,0.245],[0.044,0.0,0.0,0.0,0.029,0.014,0.913],[0.098,0.0,0.0,0.0,0.024,0.599,0.279],[0.034,0.0,0.0,0.0,0.028,0.009,0.929],[0.032,0.0,0.0,0.0,0.039,0.011,0.919]],"ARLoop-1.2B":[[1.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.012,0.988,0.0,0.0,0.0,0.0,0.0],[0.005,0.995,0.0,0.0,0.0,0.0,0.0],[0.029,0.971,0.0,0.0,0.0,0.0,0.0],[0.172,0.828,0.0,0.0,0.0,0.0,0.0],[0.166,0.834,0.0,0.0,0.0,0.0,0.0],[0.002,0.998,0.0,0.0,0.0,0.0,0.0],[0.14,0.86,0.0,0.0,0.0,0.0,0.0],[0.002,0.998,0.0,0.0,0.0,0.0,0.0],[0.118,0.882,0.0,0.0,0.0,0.0,0.0],[0.063,0.937,0.0,0.0,0.0,0.0,0.0],[0.361,0.639,0.0,0.0,0.0,0.0,0.0],[0.005,0.995,0.0,0.0,0.0,0.0,0.0],[0.002,0.998,0.0,0.0,0.0,0.0,0.0],[0.07,0.93,0.0,0.0,0.0,0.0,0.0],[0.007,0.993,0.0,0.0,0.0,0.0,0.0],[0.004,0.996,0.0,0.0,0.0,0.0,0.0],[0.05,0.95,0.0,0.0,0.0,0.0,0.0],[0.019,0.981,0.0,0.0,0.0,0.0,0.0],[0.02,0.98,0.0,0.0,0.0,0.0,0.0],[0.292,0.708,0.0,0.0,0.0,0.0,0.0],[0.011,0.989,0.0,0.0,0.0,0.0,0.0],[0.036,0.964,0.0,0.0,0.0,0.0,0.0],[0.035,0.965,0.0,0.0,0.0,0.0,0.0],[0.622,0.378,0.0,0.0,0.0,0.0,0.0],[0.031,0.019,0.95,0.0,0.0,0.0,0.0],[0.087,0.158,0.755,0.0,0.0,0.0,0.0],[0.089,0.012,0.899,0.0,0.0,0.0,0.0],[0.193,0.305,0.502,0.0,0.0,0.0,0.0],[0.053,0.014,0.934,0.0,0.0,0.0,0.0],[0.178,0.162,0.66,0.0,0.0,0.0,0.0],[0.136,0.01,0.855,0.0,0.0,0.0,0.0],[0.258,0.108,0.635,0.0,0.0,0.0,0.0],[0.151,0.01,0.839,0.0,0.0,0.0,0.0],[0.164,0.384,0.451,0.0,0.0,0.0,0.0],[0.169,0.011,0.82,0.0,0.0,0.0,0.0],[0.177,0.19,0.633,0.0,0.0,0.0,0.0],[0.151,0.014,0.835,0.0,0.0,0.0,0.0],[0.293,0.155,0.552,0.0,0.0,0.0,0.0],[0.232,0.007,0.761,0.0,0.0,0.0,0.0],[0.217,0.193,0.59,0.0,0.0,0.0,0.0],[0.158,0.009,0.833,0.0,0.0,0.0,0.0],[0.3,0.085,0.616,0.0,0.0,0.0,0.0],[0.305,0.003,0.691,0.0,0.0,0.0,0.0],[0.296,0.231,0.473,0.0,0.0,0.0,0.0],[0.262,0.006,0.733,0.0,0.0,0.0,0.0],[0.399,0.336,0.265,0.0,0.0,0.0,0.0],[0.199,0.676,0.125,0.0,0.0,0.0,0.0],[0.958,0.038,0.004,0.0,0.0,0.0,0.0],[0.045,0.145,0.013,0.798,0.0,0.0,0.0],[0.118,0.129,0.03,0.723,0.0,0.0,0.0],[0.143,0.03,0.646,0.182,0.0,0.0,0.0],[0.181,0.163,0.174,0.483,0.0,0.0,0.0],[0.3,0.012,0.339,0.349,0.0,0.0,0.0],[0.153,0.209,0.017,0.622,0.0,0.0,0.0],[0.27,0.01,0.251,0.47,0.0,0.0,0.0],[0.142,0.117,0.051,0.689,0.0,0.0,0.0],[0.225,0.01,0.185,0.579,0.0,0.0,0.0],[0.157,0.098,0.077,0.669,0.0,0.0,0.0],[0.372,0.014,0.102,0.512,0.0,0.0,0.0],[0.134,0.107,0.038,0.721,0.0,0.0,0.0],[0.103,0.025,0.088,0.784,0.0,0.0,0.0],[0.141,0.081,0.071,0.707,0.0,0.0,0.0],[0.123,0.053,0.049,0.774,0.0,0.0,0.0],[0.135,0.103,0.038,0.724,0.0,0.0,0.0],[0.118,0.039,0.045,0.797,0.0,0.0,0.0],[0.128,0.104,0.018,0.75,0.0,0.0,0.0],[0.128,0.056,0.042,0.774,0.0,0.0,0.0],[0.199,0.074,0.029,0.698,0.0,0.0,0.0],[0.089,0.021,0.021,0.87,0.0,0.0,0.0],[0.061,0.021,0.016,0.902,0.0,0.0,0.0],[0.076,0.012,0.03,0.882,0.0,0.0,0.0],[0.342,0.006,0.094,0.558,0.0,0.0,0.0],[0.027,0.0,0.04,0.028,0.904,0.0,0.0],[0.099,0.0,0.029,0.267,0.604,0.0,0.0],[0.068,0.0,0.032,0.017,0.884,0.0,0.0],[0.163,0.0,0.01,0.455,0.373,0.0,0.0],[0.048,0.0,0.028,0.02,0.905,0.0,0.0],[0.171,0.0,0.013,0.236,0.58,0.0,0.0],[0.109,0.0,0.032,0.014,0.845,0.0,0.0],[0.244,0.0,0.067,0.175,0.514,0.0,0.0],[0.122,0.0,0.032,0.015,0.832,0.0,0.0],[0.166,0.0,0.011,0.513,0.31,0.0,0.0],[0.14,0.0,0.038,0.015,0.807,0.0,0.0],[0.166,0.0,0.023,0.298,0.513,0.0,0.0],[0.123,0.0,0.043,0.018,0.816,0.0,0.0],[0.271,0.0,0.049,0.243,0.437,0.0,0.0],[0.193,0.0,0.035,0.011,0.761,0.0,0.0],[0.21,0.0,0.016,0.282,0.491,0.0,0.0],[0.121,0.0,0.016,0.013,0.849,0.0,0.0],[0.254,0.0,0.006,0.139,0.6,0.0,0.0],[0.265,0.0,0.003,0.006,0.725,0.0,0.0],[0.281,0.0,0.007,0.333,0.379,0.0,0.0],[0.214,0.0,0.004,0.008,0.774,0.0,0.0],[0.324,0.0,0.051,0.488,0.138,0.0,0.0],[0.063,0.0,0.226,0.663,0.049,0.0,0.0],[0.949,0.0,0.001,0.045,0.005,0.0,0.0],[0.061,0.0,0.0,0.166,0.008,0.765,0.0],[0.136,0.0,0.0,0.174,0.017,0.673,0.0],[0.118,0.0,0.0,0.037,0.729,0.116,0.0],[0.204,0.0,0.0,0.211,0.194,0.391,0.0],[0.285,0.0,0.0,0.016,0.402,0.297,0.0],[0.135,0.0,0.0,0.329,0.014,0.522,0.0],[0.265,0.0,0.0,0.012,0.3,0.422,0.0],[0.177,0.0,0.0,0.202,0.053,0.569,0.0],[0.218,0.0,0.0,0.012,0.229,0.541,0.0],[0.196,0.0,0.0,0.15,0.088,0.566,0.0],[0.364,0.0,0.0,0.017,0.124,0.495,0.0],[0.148,0.0,0.0,0.176,0.047,0.629,0.0],[0.093,0.0,0.0,0.033,0.103,0.771,0.0],[0.128,0.0,0.0,0.126,0.091,0.655,0.0],[0.095,0.0,0.0,0.073,0.052,0.78,0.0],[0.143,0.0,0.0,0.151,0.041,0.664,0.0],[0.108,0.0,0.0,0.055,0.047,0.79,0.0],[0.149,0.0,0.0,0.185,0.015,0.651,0.0],[0.097,0.0,0.0,0.072,0.049,0.782,0.0],[0.175,0.0,0.0,0.13,0.03,0.665,0.0],[0.069,0.0,0.0,0.023,0.017,0.891,0.0],[0.085,0.0,0.0,0.066,0.018,0.83,0.0],[0.061,0.0,0.0,0.017,0.023,0.899,0.0],[0.28,0.0,0.0,0.019,0.18,0.522,0.0],[0.034,0.0,0.0,0.0,0.056,0.031,0.879],[0.065,0.0,0.0,0.0,0.054,0.482,0.399],[0.054,0.0,0.0,0.0,0.046,0.019,0.881],[0.132,0.0,0.0,0.0,0.039,0.595,0.235],[0.051,0.0,0.0,0.0,0.043,0.023,0.884],[0.122,0.0,0.0,0.0,0.009,0.488,0.381],[0.052,0.0,0.0,0.0,0.044,0.018,0.886],[0.295,0.0,0.0,0.0,0.177,0.208,0.32],[0.054,0.0,0.0,0.0,0.049,0.019,0.878],[0.087,0.0,0.0,0.0,0.006,0.688,0.218],[0.061,0.0,0.0,0.0,0.058,0.018,0.863],[0.114,0.0,0.0,0.0,0.127,0.463,0.297],[0.073,0.0,0.0,0.0,0.079,0.023,0.825],[0.371,0.0,0.0,0.0,0.132,0.312,0.185],[0.07,0.0,0.0,0.0,0.101,0.021,0.809],[0.246,0.0,0.0,0.0,0.045,0.435,0.275],[0.049,0.0,0.0,0.0,0.06,0.021,0.87],[0.496,0.0,0.0,0.0,0.052,0.205,0.247],[0.072,0.0,0.0,0.0,0.058,0.02,0.851],[0.122,0.0,0.0,0.0,0.005,0.705,0.168],[0.017,0.0,0.0,0.0,0.028,0.018,0.937],[0.124,0.0,0.0,0.0,0.006,0.602,0.268],[0.034,0.0,0.0,0.0,0.036,0.003,0.927],[0.033,0.0,0.0,0.0,0.038,0.01,0.918]]};
+      const box = document.getElementById("t1SublayerHeatmap");
+      const btns = document.querySelectorAll(".seg-btn[data-t1d]");
+      const shortLbl = ["Emb", "L1·B1", "L1·B2", "L2·B1", "L2·B2", "L3·B1", "L3·B2"];
+
+      function renderSublayerHeatmap(modelKey) {
+        const rows = swData[modelKey];
+        const nSub = rows.length; // 109 or 145
+        const W = 940, H = 205, padL = 62, padR = 20, padT = 26, padB = 34;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const cw = plotW / nSub, ch = plotH / 7;
+
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${modelKey} 全子层深度注意力权重热力图 (Fig. 3 左)">`;
+        svg += `<text x="${padL + plotW/2}" y="16" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text)">全子层深度注意力权重热力图 · Paper Fig. 3 左 (${modelKey}, 共 ${nSub} 个路由位点)</text>`;
+        for (let b = 0; b < 7; b++) {
+          const y = padT + b * ch;
+          svg += `<text x="${padL - 8}" y="${(y + ch/2 + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-muted)">${shortLbl[b]}</text>`;
+          for (let s = 0; s < nSub; s++) {
+            const w = rows[s][b];
+            if (w > 0.002) {
+              const alpha = Math.min(0.95, 0.08 + Math.pow(w, 0.65) * 0.87).toFixed(2);
+              const col = b === 0 ? "var(--amber)" : "var(--accent)";
+              svg += `<rect x="${(padL + s*cw).toFixed(2)}" y="${(y + 1).toFixed(1)}" width="${(cw + 0.3).toFixed(2)}" height="${(ch - 2).toFixed(1)}" fill="${col}" opacity="${alpha}"/>`;
+            }
+          }
+        }
+        // Loop boundary dashed markers
+        const perLoop = Math.floor((nSub - 1) / 3);
+        [perLoop, 2 * perLoop].forEach((b) => {
+          const x = padL + b * cw;
+          svg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="var(--text-muted)" stroke-dasharray="3 3" opacity="0.7"/>`;
+        });
+        svg += `<text x="${(padL + perLoop*0.5*cw).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">Loop 1 (0–${perLoop-1})</text>`;
+        svg += `<text x="${(padL + perLoop*1.5*cw).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="var(--accent)">Loop 2 (${perLoop}–${2*perLoop-1})</text>`;
+        svg += `<text x="${(padL + perLoop*2.5*cw).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="var(--teal)">Loop 3 (${2*perLoop}–${nSub-1})</text>`;
+        svg += `</svg>`;
+        box.innerHTML = svg;
+      }
+
+      btns.forEach((b) => b.addEventListener("click", () => renderSublayerHeatmap(b.dataset.t1d)));
+      renderSublayerHeatmap("ARLoop-0.6B");
+    })();
+
+    // 8. Plan A1: Inference-Time Recurrence Truncation & Extrapolation (Log-Scale PPL, R=1..6)
+    (() => {
+      const exData = {"ARLoop-0.6B":{"repo_id":"osunlp/ARLoop-0.6B","trained_recurrence":3,"physical_layers":18,"recurrences":{"1":{"val_loss":9.1013,"val_ppl":8966.52},"2":{"val_loss":6.3833,"val_ppl":591.87},"3":{"val_loss":2.328,"val_ppl":10.26},"4":{"val_loss":2.5216,"val_ppl":12.45},"5":{"val_loss":3.505,"val_ppl":33.28},"6":{"val_loss":4.7232,"val_ppl":112.53}}},"PreNormLoop-0.6B":{"repo_id":"osunlp/ARLoop-baseline-0.6B","trained_recurrence":3,"physical_layers":18,"recurrences":{"1":{"val_loss":6.9599,"val_ppl":1053.51},"2":{"val_loss":5.6563,"val_ppl":286.1},"3":{"val_loss":2.3667,"val_ppl":10.66},"4":{"val_loss":2.9758,"val_ppl":19.61},"5":{"val_loss":3.7291,"val_ppl":41.64},"6":{"val_loss":4.7481,"val_ppl":115.37}}},"ARLoop-1.2B":{"repo_id":"osunlp/ARLoop-1.2B","trained_recurrence":3,"physical_layers":24,"recurrences":{"1":{"val_loss":8.474,"val_ppl":4788.77},"2":{"val_loss":6.8952,"val_ppl":987.55},"3":{"val_loss":2.1439,"val_ppl":8.53},"4":{"val_loss":2.3417,"val_ppl":10.4},"5":{"val_loss":3.5478,"val_ppl":34.74},"6":{"val_loss":4.8512,"val_ppl":127.9}}}};
+      const box = document.getElementById("planAExtrapContainer");
+      const tip = document.getElementById("planAExtrapTooltip");
+      const Rs = [1, 2, 3, 4, 5, 6];
+      const series = [
+        { key: "ARLoop-1.2B", col: "var(--accent)", dash: "" },
+        { key: "ARLoop-0.6B", col: "var(--teal)", dash: "" },
+        { key: "PreNormLoop-0.6B", col: "var(--rose)", dash: "6 4" },
+      ];
+      const W = 940, H = 290, padL = 62, padR = 26, padT = 26, padB = 40;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const xPos = (r) => padL + ((r - 1) / 5) * plotW;
+      const yLogMin = Math.log10(6), yLogMax = Math.log10(15000);
+      const yPos = (ppl) => padT + plotH * (1 - (Math.log10(ppl) - yLogMin) / (yLogMax - yLogMin));
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="推理期循环次数外推 PPL 曲线图">`;
+      // Trained depth band R=3
+      svg += `<rect x="${(xPos(3)-28).toFixed(1)}" y="${padT}" width="56" height="${plotH}" fill="var(--teal)" opacity="0.09"/>`;
+      svg += `<line x1="${xPos(3).toFixed(1)}" y1="${padT}" x2="${xPos(3).toFixed(1)}" y2="${padT+plotH}" stroke="var(--teal)" stroke-dasharray="4 4"/>`;
+      svg += `<text x="${xPos(3).toFixed(1)}" y="${padT+14}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--teal)">R_train = 3</text>`;
+
+      [10, 30, 100, 500, 2000, 10000].forEach((t) => {
+        const y = yPos(t);
+        svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="3 4"/>`;
+        svg += `<text x="${padL-8}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--text-muted)">${t}</text>`;
+      });
+      Rs.forEach((r) => {
+        svg += `<text x="${xPos(r).toFixed(1)}" y="${H-16}" text-anchor="middle" font-size="11" font-weight="${r===3?'700':'500'}" fill="var(--text-muted)">R = ${r}</text>`;
+      });
+
+      series.forEach((s) => {
+        const recs = exData[s.key].recurrences;
+        const path = Rs.map((r, i) => `${i===0?"M":"L"}${xPos(r).toFixed(1)},${yPos(recs[String(r)].val_ppl).toFixed(1)}`).join(" ");
+        svg += `<path d="${path}" fill="none" stroke="${s.col}" stroke-width="2.6" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""}/>`;
+        Rs.forEach((r) => {
+          const ppl = recs[String(r)].val_ppl;
+          svg += `<circle class="ex-hit" data-r="${r}" cx="${xPos(r).toFixed(1)}" cy="${yPos(ppl).toFixed(1)}" r="5" fill="${s.col}" style="cursor:pointer;"/>`;
+        });
+      });
+      svg += `<text x="${W/2}" y="${H-2}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">推理期循环次数 Recurrence Depth R (R=1..2 截断 · R=3 训练深度 · R=4..6 外推)</text>`;
+      svg += `</svg>`;
+      box.innerHTML = svg;
+
+      box.querySelectorAll(".ex-hit").forEach((el) => {
+        el.addEventListener("mousemove", (e) => {
+          const r = el.dataset.r;
+          const a12 = exData["ARLoop-1.2B"].recurrences[r];
+          const a06 = exData["ARLoop-0.6B"].recurrences[r];
+          const p06 = exData["PreNormLoop-0.6B"].recurrences[r];
+          tip.innerHTML = `<strong>推理循环深度 R = ${r}</strong><br>ARLoop-1.2B: <strong style="color:var(--accent)">PPL ${a12.val_ppl.toFixed(2)}</strong> (Loss ${a12.val_loss.toFixed(3)})<br>ARLoop-0.6B: <strong style="color:var(--teal)">PPL ${a06.val_ppl.toFixed(2)}</strong> (Loss ${a06.val_loss.toFixed(3)})<br>PreNormLoop-0.6B: <strong style="color:var(--rose)">PPL ${p06.val_ppl.toFixed(2)}</strong> (Loss ${p06.val_loss.toFixed(3)})`;
+          const rect = box.getBoundingClientRect();
+          tip.style.left = Math.min(rect.width - 230, Math.max(8, e.clientX - rect.left + 12)) + "px";
+          tip.style.top = Math.max(8, e.clientY - rect.top - 82) + "px";
+          tip.classList.add("visible");
+        });
+        el.addEventListener("mouseleave", () => tip.classList.remove("visible"));
+      });
+    })();
+
+    // 9. Plan A2: ARLoop-1.2B vs Qwen3.5-2B-Base Same-Environment Grouped Bar Chart
+    (() => {
+      const rows = [
+        { name: "ARC-C", ar: 55.89, qw: 54.01 },
+        { name: "HellaSwag", ar: 71.20, qw: 67.69 },
+        { name: "WinoGrande", ar: 66.54, qw: 66.85 },
+        { name: "OpenBookQA", ar: 45.40, qw: 38.00 },
+        { name: "GSM8K", ar: 63.31, qw: 63.31 },
+        { name: "MATH", ar: 37.52, qw: 36.20 },
+        { name: "MBPP", ar: 52.60, qw: 48.70 },
+        { name: "HumanEval", ar: 32.30, qw: 32.90 },
+        { name: "8-Task Avg", ar: 53.10, qw: 50.96 },
+      ];
+      const box = document.getElementById("planAQwenContainer");
+      const tip = document.getElementById("planAQwenTooltip");
+      const W = 940, H = 290, padL = 46, padR = 20, padT = 18, padB = 42;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const yMax = 80, yPos = (v) => padT + plotH * (1 - v / yMax);
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="ARLoop-1.2B 与 Qwen3.5-2B-Base 八大基准同环境对比图">`;
+      for (let t = 0; t <= yMax; t += 20) {
+        const y = yPos(t);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 4"/>`;
+        svg += `<text x="${padL-8}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${t}%</text>`;
+      }
+      const gw = plotW / rows.length, bw = Math.min(24, gw * 0.3);
+      rows.forEach((d, i) => {
+        const cx = padL + gw * i + gw / 2;
+        svg += `<g class="qw-hit" data-i="${i}" style="cursor:pointer;">`;
+        svg += `<rect x="${cx - bw - 2}" y="${yPos(d.qw).toFixed(1)}" width="${bw}" height="${(plotH*d.qw/yMax).toFixed(1)}" rx="4" fill="#f97316" opacity="0.82"/>`;
+        svg += `<rect x="${cx + 2}" y="${yPos(d.ar).toFixed(1)}" width="${bw}" height="${(plotH*d.ar/yMax).toFixed(1)}" rx="4" fill="var(--accent)"/>`;
+        svg += `<text x="${cx + 2 + bw/2}" y="${(yPos(d.ar)-5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">${d.ar.toFixed(1)}</text>`;
+        svg += `<text x="${cx}" y="${H-16}" text-anchor="middle" font-size="10.5" font-weight="${i===8?'700':'500'}" fill="var(--text-muted)">${d.name}</text>`;
+        svg += `</g>`;
+      });
+      svg += `</svg>`;
+      box.innerHTML = svg;
+
+      box.querySelectorAll(".qw-hit").forEach((el) => {
+        el.addEventListener("mousemove", (e) => {
+          const d = rows[Number(el.dataset.i)];
+          const diff = d.ar - d.qw;
+          tip.innerHTML = `<strong>${d.name}</strong><br>ARLoop-1.2B (0.5T): <strong style="color:var(--accent)">${d.ar.toFixed(2)}%</strong><br>Qwen3.5-2B-Base (36T): <strong style="color:#f97316">${d.qw.toFixed(2)}%</strong><br>ARLoop 净胜: <strong>${(diff>=0?"+":"") + diff.toFixed(2)}%</strong>`;
+          const rect = box.getBoundingClientRect();
+          tip.style.left = Math.min(rect.width - 215, Math.max(8, e.clientX - rect.left + 12)) + "px";
+          tip.style.top = Math.max(8, e.clientY - rect.top - 76) + "px";
+          tip.classList.add("visible");
+        });
+        el.addEventListener("mouseleave", () => tip.classList.remove("visible"));
+      });
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("arloop-sec3-theme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>ARLoop 论文第 3 节精读教程：架构可视化、公式推导与源码逐模块对照</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f5f7fb, #0b111e);
+      --surface: light-dark(#ffffff, #11192b);
+      --surface-tint: light-dark(#edf2f9, #172238);
+      --code-bg: light-dark(#0f172a, #080d19);
+      --code-surface: light-dark(#162036, #101829);
+      --border: light-dark(#d5dfec, #25334d);
+      --text: light-dark(#0f172a, #e6edf7);
+      --text-muted: light-dark(#475569, #9fb0cc);
+      --accent: light-dark(#1d4ed8, #60a5fa);
+      --accent-soft: light-dark(rgba(29, 78, 216, 0.10), rgba(96, 165, 250, 0.18));
+      --teal: light-dark(#0f766e, #2dd4bf);
+      --teal-soft: light-dark(rgba(15, 118, 110, 0.10), rgba(45, 212, 191, 0.16));
+      --amber: light-dark(#b45309, #fbbf24);
+      --amber-soft: light-dark(rgba(180, 83, 9, 0.10), rgba(251, 191, 36, 0.16));
+      --rose: light-dark(#be123c, #fb7185);
+      --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+
+      --text-h2: 1.35rem;
+      --text-body: 0.95rem;
+      --text-sm: 0.825rem;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+      &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+      &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; overflow-x: clip; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: var(--text-body);
+      line-height: 1.7;
+      background: var(--bg);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code {
+      font-family: var(--mono);
+      font-size: var(--text-sm);
+      background: var(--surface-tint);
+      padding: 0.12em 0.38em;
+      border-radius: 5px;
+      overflow-wrap: anywhere;
+    }
+
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+      padding: 0.25rem 0;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: light-dark(rgba(245, 247, 251, 0.94), rgba(11, 17, 30, 0.94));
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 0.6rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      font-weight: 760;
+      font-size: 1.04rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .brand span { color: var(--accent); }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-bar::-webkit-scrollbar { display: none; }
+    .nav-bar a {
+      font-size: var(--text-sm);
+      font-weight: 560;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: color 150ms var(--ease-out);
+    }
+    .nav-bar a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .action-btn {
+      font-family: var(--sans);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      padding: 0.34rem 0.72rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+    }
+    .action-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface-tint);
+    }
+    .mobile-code-trigger { display: none; }
+
+    /* Split Workspace: stays side-by-side down to 720px so half-screen PDF + Browser always shows right code panel! */
+    .workspace {
+      max-width: 1640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(370px, 0.92fr);
+      align-items: start;
+    }
+    @media (max-width: 1100px) and (min-width: 721px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1.12fr) minmax(320px, 0.88fr);
+      }
+    }
+
+    .tutorial-column {
+      padding: 1.75rem 1.75rem 5rem 1.35rem;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    .doc-header {
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2rem;
+    }
+    .doc-header h1 {
+      margin: 0 0 0.65rem;
+      font-size: clamp(1.55rem, 2.3vw, 2.2rem);
+      line-height: 1.22;
+      letter-spacing: -0.025em;
+    }
+    .doc-header p {
+      margin: 0;
+      max-width: 66ch;
+      color: var(--text-muted);
+    }
+
+    .tutorial-section {
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .tutorial-section:first-of-type { padding-top: 0; }
+    .tutorial-section h2 {
+      margin: 0 0 0.7rem;
+      font-size: var(--text-h2);
+      line-height: 1.32;
+      letter-spacing: -0.015em;
+    }
+    .tutorial-section h3 {
+      margin: 1.5rem 0 0.5rem;
+      font-size: var(--text-body);
+      font-weight: 700;
+    }
+    .tutorial-section p,
+    .tutorial-section ul,
+    .tutorial-section ol {
+      margin: 0 0 0.95rem;
+      max-width: 66ch;
+    }
+    .tutorial-section ul,
+    .tutorial-section ol { padding-left: 1.35rem; }
+    .tutorial-section li { margin-bottom: 0.35rem; }
+
+    /* Diagram Figures & Interactive Module Quick-Jump Bar */
+    figure.diagram-stage {
+      margin: 1.15rem 0 1.4rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .diagram-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.75rem;
+      padding: 0.7rem 1rem;
+      background: var(--surface-tint);
+      border-bottom: 1px solid var(--border);
+      font-size: var(--text-sm);
+    }
+    .module-jump-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+      padding: 0.55rem 1rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: var(--text-sm);
+    }
+    .module-jump-label {
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 0.2rem;
+    }
+    .mod-chip {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-tint);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .mod-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .mod-chip.is-selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .svg-canvas {
+      padding: 1rem;
+      overflow-x: auto;
+    }
+    .svg-canvas svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    figure.diagram-stage figcaption {
+      padding: 0.75rem 1.05rem;
+      border-top: 1px solid var(--border);
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      background: var(--surface);
+    }
+
+    /* Individual Clickable SVG Nodes: guaranteed pointer-events & unmistakable selection ring */
+    .svg-node {
+      cursor: pointer;
+      pointer-events: all;
+    }
+    .svg-node rect.node-box,
+    .svg-node circle.node-box {
+      transition: stroke-width 140ms var(--ease-out), filter 140ms var(--ease-out);
+    }
+    .svg-node:hover rect.node-box,
+    .svg-node:hover circle.node-box {
+      stroke-width: 2.6px;
+      filter: drop-shadow(0 3px 8px rgba(29, 78, 216, 0.22));
+    }
+    .svg-node.is-selected rect.node-box,
+    .svg-node.is-selected circle.node-box {
+      stroke: #1d4ed8 !important;
+      stroke-width: 3.2px !important;
+      filter: drop-shadow(0 0 0 3px rgba(29, 78, 216, 0.25)) drop-shadow(0 4px 10px rgba(29, 78, 216, 0.28));
+    }
+
+    /* Segmented Scale Bar */
+    .segmented-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface-tint);
+      padding: 0.2rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      gap: 0.2rem;
+    }
+    .segmented-bar label {
+      position: relative;
+      cursor: pointer;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      padding: 0.28rem 0.68rem;
+      border-radius: 6px;
+      color: var(--text-muted);
+      user-select: none;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+    .segmented-bar input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .segmented-bar label:has(input:checked) {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Clickable Formula Panels */
+    .formula-panel {
+      margin: 1.05rem 0 1.25rem;
+      padding: 0.95rem 1.15rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+    }
+    .formula-panel:hover {
+      background: var(--accent-soft);
+      transform: translateX(2px);
+    }
+    .formula-panel.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+    }
+    .formula-panel:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .formula-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.75rem;
+      margin-bottom: 0.45rem;
+      font-size: var(--text-sm);
+    }
+    .formula-title { font-weight: 700; color: var(--text); }
+    .formula-link-cue {
+      font-family: var(--mono);
+      font-size: var(--text-sm);
+      color: var(--accent);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .formula-math {
+      overflow-x: auto;
+      padding: 0.25rem 0;
+    }
+    .formula-notes {
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border);
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .insight-strip {
+      margin: 1rem 0;
+      padding: 0.85rem 1.1rem;
+      background: var(--teal-soft);
+      border-left: 3px solid var(--teal);
+      border-radius: 0 8px 8px 0;
+      max-width: 66ch;
+    }
+    .insight-strip.amber {
+      background: var(--amber-soft);
+      border-left-color: var(--amber);
+    }
+    .insight-strip p {
+      margin: 0;
+      font-size: var(--text-sm);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem 1.35rem;
+      padding: 0.65rem 1rem;
+      background: var(--surface-tint);
+      border-bottom: 1px solid var(--border);
+      font-size: var(--text-sm);
+    }
+    .slider-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+    }
+    .slider-row input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Summary Table */
+    .table-wrap {
+      margin: 1.15rem 0;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    table.arch-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-sm);
+      text-align: left;
+    }
+    .arch-table th, .arch-table td {
+      padding: 0.68rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .arch-table th {
+      background: var(--surface-tint);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .arch-table tr:last-child td { border-bottom: none; }
+    .arch-table tr[data-code-id] {
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-out);
+    }
+    .arch-table tr[data-code-id]:hover { background: var(--accent-soft); }
+
+    /* Sticky Right-Side Code Inspector */
+    .code-inspector {
+      position: sticky;
+      top: 51px;
+      height: calc(100dvh - 51px);
+      background: var(--code-bg);
+      color: #e2e8f0;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .inspector-active-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.42rem 1.05rem;
+      background: #1e3a8a;
+      color: #dbeafe;
+      font-size: 0.79rem;
+      font-weight: 600;
+      border-bottom: 1px solid #2563eb;
+    }
+    .inspector-active-banner code {
+      background: rgba(15, 23, 42, 0.45);
+      color: #93c5fd;
+      font-size: 0.77rem;
+    }
+    .inspector-head {
+      padding: 0.8rem 1.05rem 0.65rem;
+      background: var(--code-surface);
+      border-bottom: 1px solid #26344f;
+    }
+    .inspector-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .inspector-title {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+    .copy-code-btn {
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.24rem 0.62rem;
+      border-radius: 6px;
+      border: 1px solid #384b6e;
+      background: #1e2b45;
+      color: #e2e8f0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .copy-code-btn:hover {
+      border-color: #60a5fa;
+      background: #253657;
+    }
+    .inspector-filepath {
+      margin-top: 0.3rem;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      color: #93c5fd;
+      word-break: break-all;
+    }
+
+    .code-tablist {
+      display: flex;
+      gap: 0.2rem;
+      padding: 0 1.05rem;
+      background: var(--code-surface);
+      border-bottom: 1px solid #26344f;
+      overflow-x: auto;
+    }
+    .code-tablist [role="tab"] {
+      position: relative;
+      flex: none;
+      font-family: var(--sans);
+      font-size: 0.81rem;
+      font-weight: 600;
+      padding: 0.52rem 0.78rem;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .code-tablist [role="tab"]:hover { color: #e2e8f0; }
+    .code-tablist [role="tab"][aria-selected="true"] { color: #60a5fa; }
+    .code-tablist [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid #60a5fa;
+    }
+
+    .inspector-mapping {
+      padding: 0.58rem 1.05rem;
+      background: #0c1424;
+      border-bottom: 1px solid #1f2b44;
+      font-size: 0.79rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.8rem;
+    }
+    .map-pair { font-family: var(--mono); }
+    .map-pair b { color: #fbbf24; font-weight: 600; }
+    .map-pair span { color: #5eead4; }
+
+    .code-panels {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+    }
+    .code-panels [role="tabpanel"] {
+      grid-area: 1 / 1;
+      min-height: 0;
+      overflow: auto;
+    }
+    .code-panel-inner { padding: 0.75rem 0; }
+    pre.code-pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    .code-line {
+      display: grid;
+      grid-template-columns: 2.8rem minmax(0, 1fr);
+      padding: 0 1rem 0 0.35rem;
+    }
+    .code-line.hl {
+      background: rgba(59, 130, 246, 0.22);
+      border-left: 3px solid #60a5fa;
+      padding-left: calc(0.35rem - 3px);
+    }
+    .ln {
+      color: #64748b;
+      text-align: right;
+      padding-right: 0.75rem;
+      user-select: none;
+    }
+    .lc {
+      white-space: pre;
+      color: #e2e8f0;
+    }
+
+    .tok-kw { color: #c084fc; font-weight: 600; }
+    .tok-fn { color: #60a5fa; }
+    .tok-str { color: #86efac; }
+    .tok-cm { color: #64748b; font-style: italic; }
+    .tok-num { color: #fbbf24; }
+    .tok-dec { color: #2dd4bf; }
+
+    .inspector-foot {
+      padding: 0.68rem 1.05rem;
+      background: var(--code-surface);
+      border-top: 1px solid #26344f;
+      font-size: 0.81rem;
+      color: #cbd5e1;
+      line-height: 1.52;
+    }
+
+    @keyframes flash-code-pane {
+      0% { box-shadow: inset 0 0 0 3px #60a5fa; }
+      100% { box-shadow: inset 0 0 0 0 rgba(96, 165, 250, 0); }
+    }
+    .code-inspector.flash-update {
+      animation: flash-code-pane 520ms var(--ease-out);
+    }
+
+    dialog#mobile-code-dialog {
+      width: min(94vw, 680px);
+      max-height: 86dvh;
+      margin: auto;
+      padding: 0;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      background: var(--code-bg);
+      color: #e2e8f0;
+      overflow: hidden;
+    }
+    dialog#mobile-code-dialog::backdrop {
+      background: rgba(2, 6, 23, 0.68);
+      backdrop-filter: blur(3px);
+    }
+    .dialog-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.7rem 1rem;
+      background: var(--code-surface);
+      border-bottom: 1px solid #26344f;
+    }
+
+    footer.doc-footer {
+      padding: 1.75rem 0 2.5rem;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      max-width: 66ch;
+    }
+
+    /* Only collapse right-hand code pane on narrow phone viewports <= 720px */
+    @media (max-width: 720px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .tutorial-column {
+        padding: 1.25rem 0.95rem 3.5rem;
+      }
+      .code-inspector {
+        display: none;
+      }
+      .mobile-code-trigger {
+        display: inline-flex;
+      }
+      .topbar-inner {
+        padding: 0.5rem 0.85rem;
+        flex-wrap: wrap;
+        gap: 0.4rem 0.55rem;
+      }
+      .nav-bar {
+        order: 3;
+        flex: 1 1 100%;
+        padding-top: 0.35rem;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">ARLoop 论文精读 <span>Section 3</span></div>
+      <nav class="nav-bar" aria-label="章节导航">
+        <a href="#sec-std-prenorm">3.1 标准 PreNorm</a>
+        <a href="#sec-looped">循环 Transformer</a>
+        <a href="#sec-attnres">注意力残差与分块</a>
+        <a href="#sec-fig2a">3.2 Fig.2(a) 精读</a>
+        <a href="#sec-fig2bc">Fig.2(b)(c) 滑动窗口</a>
+        <a href="#sec-summary">架构总表</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="action-btn mobile-code-trigger" id="open-mobile-code">查看代码</button>
+        <button type="button" class="action-btn" id="theme-toggle" aria-label="切换明暗主题">明/暗</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <main class="tutorial-column">
+      <div class="doc-header">
+        <h1>第 3 节精读：ARLoop 循环注意力残差架构</h1>
+        <p>
+          围绕论文 <cite>ARLoop: Fully-Open Pre-trained Looped Transformers with Attention Residuals</cite>（<code>arXiv:2611.05234</code>）第 3 节原文展开：采用与论文 Figure 2 完全统一的自底向上视觉语法，依次补齐 <strong>Standard PreNorm Transformer</strong>、<strong>Looped Transformer</strong>、<strong>Block AttnRes</strong>，并在 <strong>论文原图 Figure 2(a)(b)(c)</strong> 基础上直接注入张量维度、融合算子细节与每个模块的源码点击联动。
+        </p>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 3.1 PART 1: TERMINOLOGY + STANDARD TRANSFORMER WITH PRENORM -->
+      <!-- ===================================================================== -->
+      <section class="tutorial-section" id="sec-std-prenorm">
+        <h2>3.1 预备知识（一）：术语定义与 Standard Transformer with PreNorm Residual</h2>
+        <p>
+          论文 3.1 开篇定义了贯穿全文的三级术语：<strong>子层（Sublayer, $f_i$）</strong>指单个 Self-Attention 或单个 FFN 模块；<strong>Transformer 层（Transformer Layer）</strong>指一对连续的「Self-Attention + FFN」子层（故 $L$ 层包含 $2L$ 个子层）；<strong>残差块（Residual Block, $\boldsymbol{b}_k$）</strong>指连续 $S$ 个子层输出累加构成的注意力残差候选源。
+        </p>
+        <p>
+          为了与后文的循环架构及论文 Figure 2(a) 形成<strong>同坐标系逐块对比</strong>，下图采用与 Figure 2 完全一致的<strong>自底向上数据流</strong>画出标准 PreNorm Transformer（以 $L=2$ 层、$2L=4$ 个独立参数子层为例）及其递推展开态。<strong>点击图中任意方框（或上方模块按钮）即可在右侧定位对应源码</strong>：
+        </p>
+
+        <figure class="diagram-stage">
+          <div class="diagram-toolbar">
+            <strong>图 3.1a：Standard Transformer with PreNorm Residual（自底向上架构图 vs. 展开等权求和态）</strong>
+          </div>
+          <div class="module-jump-bar" aria-label="图 3.1a 可点击模块">
+            <span class="module-jump-label">点击模块看源码：</span>
+            <button type="button" class="mod-chip" data-node-id="std-chip-embed" data-code-id="embed-wte" data-label="词嵌入 h₀ = wte(x)">h₀ 词嵌入</button>
+            <button type="button" class="mod-chip" data-node-id="std-chip-norm" data-code-id="rmsnorm-module" data-label="Pre-Sublayer RMSNorm">RMSNorm</button>
+            <button type="button" class="mod-chip" data-node-id="std-chip-attn" data-code-id="sublayer-attn" data-label="Self-Attention 子层 f₁/f₃">Self-Attn (θ₁)</button>
+            <button type="button" class="mod-chip" data-node-id="std-chip-ffn" data-code-id="sublayer-ffn" data-label="FFN / SwiGLU 子层 f₂/f₄">FFN (θ₂)</button>
+            <button type="button" class="mod-chip" data-node-id="std-chip-add" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法 (+ x)">(+) 残差相加</button>
+            <button type="button" class="mod-chip" data-node-id="std-chip-head" data-code-id="std-gpt-forward" data-label="整网复合 ln_f + LMHead">ln_f → LMHead</button>
+          </div>
+          <div class="svg-canvas">
+            <svg viewBox="0 0 760 455" role="img" aria-label="标准 PreNorm Transformer 自底向上架构图与展开等权累加对比">
+              <defs>
+                <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+                <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                </marker>
+                <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+                </marker>
+              </defs>
+
+              <!-- Left Half: Upward Architecture matching Paper Fig. 2 orientation -->
+              <rect x="12" y="10" width="446" height="435" rx="10" fill="rgba(148,163,184,0.06)" stroke="#94a3b8" stroke-dasharray="5 3"/>
+              <text x="24" y="31" font-size="12.5" font-weight="700" fill="currentColor">(a) 标准非循环 PreNorm Transformer (L=2 层 = 4 个独立参数子层)</text>
+
+              <!-- Top Output: ln_f -> LMHead -> y -->
+              <g class="svg-node" data-node-id="std-node-head" data-code-id="std-gpt-forward" data-label="标准 GPT 最终归一化 ln_f 与 LMHead">
+                <rect class="node-box" x="124" y="46" width="216" height="36" rx="7" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+                <text x="232" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">ln_f(h₄) → LMHead → 输出 logits y</text>
+              </g>
+
+              <!-- Main Residual Stream Vertical Spine (Left side x=92) -->
+              <line x1="92" y1="398" x2="92" y2="64" stroke="#2563eb" stroke-width="2.8"/>
+              <line x1="92" y1="64" x2="122" y2="64" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+              <text x="74" y="240" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb" transform="rotate(-90 74 240)">单一主干残差流 h₀ → h₁ → h₂ → h₃ → h₄</text>
+
+              <!-- LAYER 2 CONTAINER (i=3, 4; distinct weights θ3, θ4) -->
+              <rect x="114" y="96" width="330" height="136" rx="8" fill="rgba(37,99,235,0.04)" stroke="#93c5fd"/>
+              <text x="434" y="113" text-anchor="end" font-size="10.5" font-weight="700" fill="#1d4ed8">Transformer Layer 2 (全新参数 θ₃, θ₄)</text>
+
+              <!-- Sublayer 4: Layer 2 FFN -->
+              <line x1="92" y1="146" x2="128" y2="146" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="std-node-norm4" data-code-id="rmsnorm-module" data-label="Layer 2 FFN 前置 RMSNorm">
+                <rect class="node-box" x="130" y="130" width="76" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+                <text x="168" y="150" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Norm(h₃)</text>
+              </g>
+              <line x1="206" y1="146" x2="224" y2="146" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="std-node-ffn2" data-code-id="sublayer-ffn" data-label="Sublayer i=4: FFN (独立参数 θ₄ ≠ θ₂)">
+                <rect class="node-box" x="226" y="128" width="134" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
+                <text x="293" y="145" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">FFN f₄ (独立 θ₄)</text>
+                <text x="293" y="158" text-anchor="middle" font-size="9.5" fill="#6d28d9">产出 z₄ [B, n, d]</text>
+              </g>
+              <path d="M 360 146 L 386 146 L 386 118 L 106 118" fill="none" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+              <g class="svg-node" data-node-id="std-node-add4" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法: h₄ = h₃ + z₄">
+                <circle class="node-box" cx="92" cy="118" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+                <text x="92" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">+</text>
+              </g>
+
+              <!-- Sublayer 3: Layer 2 Self-Attn -->
+              <line x1="92" y1="204" x2="128" y2="204" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="std-node-norm3" data-code-id="rmsnorm-module" data-label="Layer 2 Attn 前置 RMSNorm">
+                <rect class="node-box" x="130" y="188" width="76" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+                <text x="168" y="208" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Norm(h₂)</text>
+              </g>
+              <line x1="206" y1="204" x2="224" y2="204" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="std-node-attn2" data-code-id="sublayer-attn" data-label="Sublayer i=3: Self-Attn (独立参数 θ₃ ≠ θ₁)">
+                <rect class="node-box" x="226" y="186" width="134" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="293" y="203" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">Self-Attn f₃ (独立 θ₃)</text>
+                <text x="293" y="216" text-anchor="middle" font-size="9.5" fill="#0369a1">产出 z₃ [B, n, d]</text>
+              </g>
+              <path d="M 360 204 L 386 204 L 386 174 L 106 174" fill="none" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+              <g class="svg-node" data-node-id="std-node-add3" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法: h₃ = h₂ + z₃">
+                <circle class="node-box" cx="92" cy="174" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+                <text x="92" y="178" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">+</text>
+              </g>
+
+              <!-- LAYER 1 CONTAINER (i=1, 2; weights θ1, θ2) -->
+              <rect x="114" y="246" width="330" height="136" rx="8" fill="rgba(37,99,235,0.04)" stroke="#93c5fd"/>
+              <text x="434" y="263" text-anchor="end" font-size="10.5" font-weight="700" fill="#1d4ed8">Transformer Layer 1 (一对子层: θ₁, θ₂)</text>
+
+              <!-- Sublayer 2: Layer 1 FFN -->
+              <line x1="92" y1="296" x2="128" y2="296" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="std-node-norm2" data-code-id="rmsnorm-module" data-label="Layer 1 FFN 前置 RMSNorm">
+                <rect class="node-box" x="130" y="280" width="76" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+                <text x="168" y="300" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Norm(h₁)</text>
+              </g>
+              <line x1="206" y1="296" x2="224" y2="296" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="std-node-ffn1" data-code-id="sublayer-ffn" data-label="Sublayer i=2: FFN / SwiGLU (参数 θ₂)">
+                <rect class="node-box" x="226" y="278" width="134" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
+                <text x="293" y="295" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">FFN f₂ (参数 θ₂)</text>
+                <text x="293" y="308" text-anchor="middle" font-size="9.5" fill="#6d28d9">Sublayer i = 2 → z₂</text>
+              </g>
+              <path d="M 360 296 L 386 296 L 386 268 L 106 268" fill="none" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+              <g class="svg-node" data-node-id="std-node-add2" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法: h₂ = h₁ + z₂">
+                <circle class="node-box" cx="92" cy="268" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+                <text x="92" y="272" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">+</text>
+              </g>
+
+              <!-- Sublayer 1: Layer 1 Self-Attn -->
+              <line x1="92" y1="354" x2="128" y2="354" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="std-node-norm1" data-code-id="rmsnorm-module" data-label="Layer 1 Attn 前置 RMSNorm">
+                <rect class="node-box" x="130" y="338" width="76" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+                <text x="168" y="358" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Norm(h₀)</text>
+              </g>
+              <line x1="206" y1="354" x2="224" y2="354" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="std-node-attn1" data-code-id="sublayer-attn" data-label="Sublayer i=1: CausalSelfAttention (参数 θ₁)">
+                <rect class="node-box" x="226" y="336" width="134" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="293" y="353" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">Self-Attn f₁ (参数 θ₁)</text>
+                <text x="293" y="366" text-anchor="middle" font-size="9.5" fill="#0369a1">Sublayer i = 1 → z₁</text>
+              </g>
+              <path d="M 360 354 L 386 354 L 386 324 L 106 324" fill="none" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+              <g class="svg-node" data-node-id="std-node-add1" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法: h₁ = h₀ + z₁">
+                <circle class="node-box" cx="92" cy="324" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+                <text x="92" y="328" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">+</text>
+              </g>
+
+              <!-- Bottom Input Embedding h0 -->
+              <g class="svg-node" data-node-id="std-node-embed" data-code-id="embed-wte" data-label="词元嵌入 h₀ = wte(input_ids) ∈ ℝ^{n×d}">
+                <rect class="node-box" x="44" y="398" width="212" height="36" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+                <text x="150" y="420" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">输入词嵌入 h₀ = wte(x) ∈ ℝⁿˣᵈ</text>
+              </g>
+
+              <!-- Right Half: Unrolled Unit-Weight Accumulation -->
+              <rect x="472" y="10" width="276" height="435" rx="10" fill="rgba(180,83,9,0.05)" stroke="#d97706" stroke-dasharray="5 3"/>
+              <text x="486" y="31" font-size="12.5" font-weight="700" fill="currentColor">(b) Eq.(1) 展开态：固定单位权重 1.0</text>
+              <text x="486" y="50" font-size="10.8" fill="#64748b">h₄ 处无法对早期与近期更新做选择性取舍：</text>
+
+              <g class="svg-node" data-node-id="std-node-unroll" data-code-id="prenorm-block-add" data-label="PreNorm 递推展开：所有历史子层权重恒为 1.0">
+                <rect class="node-box" x="488" y="68" width="244" height="292" rx="8" fill="#ffffff" stroke="#fcd34d" stroke-width="1.6"/>
+
+                <rect x="502" y="84" width="118" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+                <text x="561" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">z₄ = f₄(Norm(h₃))</text>
+                <text x="634" y="106" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
+
+                <rect x="502" y="136" width="118" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
+                <text x="561" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">z₃ = f₃(Norm(h₂))</text>
+                <text x="634" y="158" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
+
+                <rect x="502" y="188" width="118" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+                <text x="561" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">z₂ = f₂(Norm(h₁))</text>
+                <text x="634" y="210" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
+
+                <rect x="502" y="240" width="118" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
+                <text x="561" y="262" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">z₁ = f₁(Norm(h₀))</text>
+                <text x="634" y="262" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
+
+                <rect x="502" y="292" width="118" height="36" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="561" y="314" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">h₀ (初始词嵌入)</text>
+                <text x="634" y="314" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
+
+                <text x="610" y="348" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">h₄ = h₀ + z₁ + z₂ + z₃ + z₄</text>
+              </g>
+
+              <text x="486" y="388" font-size="10.8" fill="#b45309" font-weight="600">对比看点：</text>
+              <text x="486" y="406" font-size="10.5" fill="currentColor">1. 参数随深度线性增加 (θ₃,θ₄ ≠ θ₁,θ₂)</text>
+              <text x="486" y="424" font-size="10.5" fill="currentColor">2. 所有早期更新以系数 1 永久滞留单流中</text>
+            </svg>
+          </div>
+          <figcaption>
+            图 3.1a：标准 PreNorm Transformer。每个物理层包含 1 个 Self-Attention 子层与 1 个 FFN 子层；每次残差更新直接 <code>+ x</code> 写回主干流，展开后等价于对所有前序子层输出做权重恒为 $1$ 的无差别求和。
+          </figcaption>
+        </figure>
+
+        <div class="formula-panel" tabindex="0" role="button" data-node-id="eq1-card" data-code-id="prenorm-block-add" data-label="论文公式 (1)：TransformerPreNormBlock">
+          <div class="formula-header">
+            <span class="formula-title">论文公式 (1)：PreNorm 子层递推、展开式与整网复合</span>
+            <span class="formula-link-cue">loopedlm/modules/blocks.py · L10–26 →</span>
+          </div>
+          <div class="formula-math">
+            $$\boldsymbol{h}_i = \boldsymbol{h}_{i-1} + f_i\big(\mathrm{Norm}(\boldsymbol{h}_{i-1})\big), \quad i = 1, \dots, 2L \qquad (1)$$
+            $$\boldsymbol{h}_i = \boldsymbol{h}_0 + \sum_{j=1}^{i} f_j\big(\mathrm{Norm}(\boldsymbol{h}_{j-1})\big), \qquad \boldsymbol{y} = \mathrm{LMHead} \circ \mathcal{F}_{2L} \circ \cdots \circ \mathcal{F}_1(\boldsymbol{h}_0)$$
+          </div>
+          <div class="formula-notes">
+            点击查看 <code>TransformerPreNormBlock.forward</code>（内置 <code>+ x</code>）与 <code>ARLoopBlock</code>（剥离 <code>+ x</code> 仅输出 $\boldsymbol{z}_j$）的源码对照。
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 3.1 PART 2: LOOPED TRANSFORMER (PRENORMLOOP)                  -->
+      <!-- ===================================================================== -->
+      <section class="tutorial-section" id="sec-looped">
+        <h2>3.1 预备知识（二）：Looped Transformer（参数跨循环复用与单流残差拥塞）</h2>
+        <p>
+          <strong>循环 Transformer（Looped Transformer）</strong>不再为更深的层分配新参数，而是将同一个包含 $L$ 层（$2L$ 个子层）的物理层栈 $\mathcal{S} = \mathcal{F}_{2L} \circ \cdots \circ \mathcal{F}_1$ 重复循环执行 $R$ 次：$\mathcal{S}^{(1)} = \cdots = \mathcal{S}^{(R)} = \mathcal{S}$。展开后的网络拥有 $2LR$ 个有效子层的计算深度，但独立参数量仍只有 $2L$ 个子层。
+        </p>
+        <p>
+          下图与上图 3.1a 直接同构对比：把 Layer 2 的新参数 $\theta_3, \theta_4$ 替换为<strong>复用 Loop 1 的同一组参数 $\theta_A, \theta_F$</strong>，即得到论文基线 <code>PreNormLoop</code>。点击图中各模块可分别查看循环外层调度、参数维度计算及推理期<strong>独立 KV-Cache 分槽</strong>源码：
+        </p>
+
+        <figure class="diagram-stage">
+          <div class="diagram-toolbar">
+            <strong>图 3.1b：Looped Transformer（折叠共享栈 $\mathcal{S}$ vs. 展开 `PreNormLoop` 单流累加）</strong>
+          </div>
+          <div class="module-jump-bar" aria-label="图 3.1b 可点击模块">
+            <span class="module-jump-label">点击模块看源码：</span>
+            <button type="button" class="mod-chip" data-node-id="lp-chip-stack" data-code-id="looped-prenorm-run" data-label="共享物理栈 S 循环 R 次 (_run_loops)">共享栈循环 R 次</button>
+            <button type="button" class="mod-chip" data-node-id="lp-chip-kv" data-code-id="looped-kv-cache" data-label="展开步独立 KV-Cache 槽位 (step_idx = r·L + i)">KV-Cache 独立分槽</button>
+            <button type="button" class="mod-chip" data-node-id="lp-chip-dims" data-code-id="arloop-config-dims" data-label="有效深度 2LR 与参数配置">2L 参数 → 2LR 深度</button>
+            <button type="button" class="mod-chip" data-node-id="lp-chip-congest" data-code-id="prenorm-block-add" data-label="PreNormLoop 单一残差流混叠">单流 1.0 累加瓶颈</button>
+          </div>
+          <div class="svg-canvas">
+            <svg viewBox="0 0 760 365" role="img" aria-label="循环 Transformer 折叠共享栈与展开 PreNormLoop 架构对比图">
+              <!-- Left: Folded Recurrent Stack -->
+              <rect x="12" y="10" width="268" height="344" rx="10" fill="rgba(15,118,110,0.05)" stroke="#0f766e" stroke-dasharray="5 3"/>
+              <text x="24" y="31" font-size="12.5" font-weight="700" fill="#0f766e">(a) 折叠视角：物理参数仅存 1 份 S</text>
+
+              <g class="svg-node" data-node-id="lp-node-head" data-code-id="looped-prenorm-run" data-label="循环完成后经 ln_f 与 LMHead 输出">
+                <rect class="node-box" x="62" y="48" width="164" height="32" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+                <text x="144" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="#14532d">ln_f(x) → LMHead → y</text>
+              </g>
+              <line x1="144" y1="112" x2="144" y2="82" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-dark)"/>
+
+              <g class="svg-node" data-node-id="lp-node-shared" data-code-id="looped-prenorm-run" data-label="共享物理层栈 self.transformer.h (L 层 = 2L 子层)">
+                <rect class="node-box" x="38" y="112" width="194" height="106" rx="9" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.2"/>
+                <text x="135" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#134e4a">共享物理层栈 S</text>
+                <text x="135" y="155" text-anchor="middle" font-size="10.8" fill="#115e59">S = F₂ₗ ∘ ⋯ ∘ F₂ ∘ F₁</text>
+                <text x="135" y="175" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">权重 (θ_A, θ_F) 跨循环完全共享</text>
+                <text x="135" y="194" text-anchor="middle" font-size="10" fill="#115e59">for loop_idx in range(R):</text>
+              </g>
+              <!-- Feedback Loop Arc -->
+              <path d="M 232 142 L 258 142 L 258 194 L 234 194" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+              <text x="262" y="128" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f766e">循环 R 次</text>
+
+              <g class="svg-node" data-node-id="lp-node-kv" data-code-id="looped-kv-cache" data-label="推理期 KV-Cache 按 step_idx = loop_idx * n_layer + i 独立分槽">
+                <rect class="node-box" x="38" y="232" width="212" height="44" rx="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.7"/>
+                <text x="144" y="251" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">工程关键：KV-Cache 不共享！</text>
+                <text x="144" y="267" text-anchor="middle" font-size="9.8" fill="#78350f">step_idx = loop_idx * L + layer_i</text>
+              </g>
+
+              <line x1="144" y1="304" x2="144" y2="278" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="lp-node-emb" data-code-id="embed-wte" data-label="输入词嵌入 h₀">
+                <rect class="node-box" x="62" y="304" width="164" height="32" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+                <text x="144" y="324" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">输入词嵌入 h₀</text>
+              </g>
+
+              <!-- Right: Unrolled PreNormLoop (L=1, R=2 to match Fig. 2a directly!) -->
+              <rect x="294" y="10" width="454" height="344" rx="10" fill="rgba(190,18,60,0.04)" stroke="#be123c" stroke-dasharray="5 3"/>
+              <text x="308" y="31" font-size="12.5" font-weight="700" fill="currentColor">(b) PreNormLoop 展开视角 (L=1, R=2 → 同一组 θ_A, θ_F 跑两遍)</text>
+
+              <!-- Single congested stream on x=346 -->
+              <line x1="346" y1="312" x2="346" y2="58" stroke="#be123c" stroke-width="3" marker-end="url(#arr-dark)"/>
+              <text x="326" y="192" text-anchor="middle" font-size="10.5" font-weight="700" fill="#be123c" transform="rotate(-90 326 192)">单一残差流 x = x + f(Norm(x))</text>
+
+              <!-- Loop 2 Box -->
+              <rect x="372" y="64" width="360" height="108" rx="8" fill="rgba(15,118,110,0.07)" stroke="#0f766e"/>
+              <text x="722" y="81" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f766e">Loop 2: S⁽²⁾ = S (复用相同 θ_A, θ_F)</text>
+
+              <g class="svg-node" data-node-id="lp-node-l2" data-code-id="looped-prenorm-run" data-label="Loop 2 复用同一组 self.transformer.h 权重">
+                <rect class="node-box" x="390" y="90" width="152" height="32" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.7"/>
+                <text x="466" y="110" text-anchor="middle" font-size="10.8" font-weight="700" fill="#5b21b6">Norm → FFN (共享 θ_F)</text>
+
+                <rect class="node-box" x="390" y="130" width="152" height="32" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.7"/>
+                <text x="466" y="150" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0369a1">Norm → Self-Attn (共享 θ_A)</text>
+              </g>
+              <line x1="390" y1="106" x2="352" y2="106" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <line x1="390" y1="146" x2="352" y2="146" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Loop 1 Box -->
+              <rect x="372" y="188" width="360" height="108" rx="8" fill="rgba(15,118,110,0.07)" stroke="#0f766e"/>
+              <text x="722" y="205" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f766e">Loop 1: S⁽¹⁾ = S (首次执行 θ_A, θ_F)</text>
+
+              <g class="svg-node" data-node-id="lp-node-l1" data-code-id="looped-prenorm-run" data-label="Loop 1 首次遍历 self.transformer.h">
+                <rect class="node-box" x="390" y="214" width="152" height="32" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.7"/>
+                <text x="466" y="234" text-anchor="middle" font-size="10.8" font-weight="700" fill="#5b21b6">Norm → FFN (θ_F) → z₂</text>
+
+                <rect class="node-box" x="390" y="254" width="152" height="32" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.7"/>
+                <text x="466" y="274" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0369a1">Norm → Self-Attn (θ_A) → z₁</text>
+              </g>
+              <line x1="390" y1="230" x2="352" y2="230" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <line x1="390" y1="270" x2="352" y2="270" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Congestion Warning Callout Box inside Right Panel -->
+              <g class="svg-node" data-node-id="lp-node-bottleneck" data-code-id="arloop-config-dims" data-label="有效深度 2LR 与 PreNormLoop 单流混叠问题">
+                <rect class="node-box" x="556" y="92" width="164" height="192" rx="7" fill="#fff1f2" stroke="#be123c" stroke-width="1.7"/>
+                <text x="638" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">PreNormLoop 核心缺陷</text>
+                <text x="638" y="140" text-anchor="middle" font-size="10.2" fill="#881337">有效深度 = 2LR 个子层</text>
+                <text x="638" y="158" text-anchor="middle" font-size="10.2" fill="#881337">独立参数 = 2L 个子层</text>
+                <text x="638" y="184" text-anchor="middle" font-size="10.2" font-weight="700" fill="#9f1239">h_(2LR) = h₀ + Σ z_j</text>
+                <text x="638" y="206" text-anchor="middle" font-size="9.8" fill="#881337">Loop 1 的半成品表征与</text>
+                <text x="638" y="222" text-anchor="middle" font-size="9.8" fill="#881337">Loop R 的精炼表征全部以</text>
+                <text x="638" y="238" text-anchor="middle" font-size="9.8" font-weight="700" fill="#9f1239">固定系数 1.0 挤在同一状态！</text>
+                <text x="638" y="264" text-anchor="middle" font-size="9.6" fill="#be123c">[点击查看深度配置代码]</text>
+              </g>
+
+              <text x="372" y="328" font-size="11" font-weight="700" fill="#1e3a8a">起点: x = h₀ (全部 R 轮循环都在原地累加修改同一个张量 x)</text>
+            </svg>
+          </div>
+          <figcaption>
+            图 3.1b：Looped Transformer（<code>PreNormLoop</code>）。相比图 3.1a，物理层权重跨循环共享，大幅节省参数；但单条 <code>1.0</code> 累加流使深层循环无法抑制早期循环的冗余旧特征，也无法定向读取特定深度的中间表示。
+          </figcaption>
+        </figure>
+
+        <div class="formula-panel" tabindex="0" role="button" data-node-id="eq-loop-card" data-code-id="looped-prenorm-run" data-label="循环 Transformer 复合公式：PreNorm._run_loops">
+          <div class="formula-header">
+            <span class="formula-title">循环 Transformer 整网复合定义（共享栈 $\mathcal{S}$ 循环 $R$ 次）</span>
+            <span class="formula-link-cue">loopedlm/models/prenorm/prenorm.py · L105–154 →</span>
+          </div>
+          <div class="formula-math">
+            $$\mathcal{S} = \mathcal{F}_{2L} \circ \cdots \circ \mathcal{F}_1, \qquad \boldsymbol{y} = \mathrm{LMHead} \circ \mathcal{S}^{(R)} \circ \cdots \circ \mathcal{S}^{(1)}(\boldsymbol{h}_0), \quad \mathcal{S}^{(1)} = \cdots = \mathcal{S}^{(R)} = \mathcal{S}$$
+          </div>
+          <div class="formula-notes">
+            展开后有效深度为 $2LR$ 个子层，而独立参数仅 $2L$ 个子层。点击查看 <code>PreNorm._run_loops</code> 外层循环源码。
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 3.1 PART 3: ATTENTION RESIDUALS & BLOCK ATTENTION RESIDUALS   -->
+      <!-- ===================================================================== -->
+      <section class="tutorial-section" id="sec-attnres">
+        <h2>3.1 预备知识（三）：Attention Residuals（Eq. 2–3）与 Block Attention Residuals（Eq. 4）</h2>
+        <p>
+          为了把固定系数 $1.0$ 升级为<strong>按需选择性读取</strong>，Attention Residuals（Kimi Team, 2026）为第 $i$ 个子层引入一个可学习查询向量 $\boldsymbol{q}_i \in \mathbb{R}^d$，对前序所有残差源 $\boldsymbol{z}_0 := \boldsymbol{h}_0, \boldsymbol{z}_1, \dots, \boldsymbol{z}_i$ 先做键归一化 $\mathrm{Norm}(\boldsymbol{z}_j)$，再通过点积 Softmax 算出注意力权重 $\alpha_{i,j}$ 并做凸组合聚合（公式 2–3）。
+        </p>
+        <p>
+          由于逐子层保存 $\boldsymbol{z}_j$ 会使候选源个数随深度 $2LR$ 线性膨胀，ARLoop 进一步采用<strong>分块注意力残差（Block Attention Residuals，公式 4）</strong>：将连续 $S$ 个子层的输出在块内像 PreNorm 一样直接相加为 $\boldsymbol{b}_k = \sum_{j=(k-1)S+1}^{kS}\boldsymbol{z}_j$，仅在<strong>跨块之间</strong>做深度注意力路由。下图拆解了 <code>AttnRes</code> 算子内部流水线与分块机制，<strong>每个内部算子框均可点击查看源码</strong>：
+        </p>
+
+        <figure class="diagram-stage">
+          <div class="diagram-toolbar">
+            <strong>图 3.1c：AttnRes 算子内部数据流（左）与连续 $S$ 子层分块累积机制（右）</strong>
+            <div class="segmented-bar" role="radiogroup" aria-label="切换模型规格查看分块参数">
+              <label><input type="radio" name="blk-scale" value="140m" checked>140M (L=6, S=6)</label>
+              <label><input type="radio" name="blk-scale" value="370m">370M (L=12, S=12)</label>
+              <label><input type="radio" name="blk-scale" value="0p6b">0.6B (L=18, S=18)</label>
+              <label><input type="radio" name="blk-scale" value="1p2b">1.2B (L=24, S=24)</label>
+            </div>
+          </div>
+          <div class="module-jump-bar" aria-label="图 3.1c 可点击模块">
+            <span class="module-jump-label">点击模块看源码：</span>
+            <button type="button" class="mod-chip" data-node-id="ar-chip-q" data-code-id="arloop-unshared-queries" data-label="子层专属查询向量 q_i">专属查询 q_i</button>
+            <button type="button" class="mod-chip" data-node-id="ar-chip-math" data-code-id="attnres-naive-math" data-label="Key RMSNorm + Softmax + 凸组合 (naive_attnres)">打分与凸组合</button>
+            <button type="button" class="mod-chip" data-node-id="ar-chip-fuse" data-code-id="attnres-fused-sublayer-norm" data-label="融合输出子层 RMSNorm (_route_normed_values)">融合子层 Norm</button>
+            <button type="button" class="mod-chip" data-node-id="ar-chip-partial" data-code-id="block-partial-accum" data-label="块内加法累积 partial_block += update">块内加法 partial</button>
+            <button type="button" class="mod-chip" data-node-id="ar-chip-close" data-code-id="block-close-fn" data-label="满 S 子层闭合封存 (_maybe_close_block)">Close Block 封存</button>
+          </div>
+          <div class="svg-canvas">
+            <svg viewBox="0 0 760 340" role="img" aria-label="AttnRes 算子内部张量计算流程与分块注意力残差机制图">
+              <!-- Left: Inside one AttnRes Router Box -->
+              <rect x="12" y="10" width="372" height="318" rx="10" fill="rgba(29,78,216,0.04)" stroke="#2563eb" stroke-dasharray="5 3"/>
+              <text x="24" y="31" font-size="12.2" font-weight="700" fill="currentColor">(a) 拆开一个 AttnRes 盒子内部 (Eq. 2–3 + 算子融合)</text>
+
+              <!-- Fused Output Sublayer RMSNorm at top -->
+              <g class="svg-node" data-node-id="ar-node-fuse" data-code-id="attnres-fused-sublayer-norm" data-label="算子级融合：直接顺手完成下一个子层的输入 RMSNorm">
+                <rect class="node-box" x="48" y="46" width="300" height="40" rx="7" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+                <text x="198" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#14532d">4. 融合子层输入 RMSNorm (output_rms_weight)</text>
+                <text x="198" y="79" text-anchor="middle" font-size="9.8" fill="#166534">直接送入 Self-Attn / FFN，省一次 HBM 读写</text>
+              </g>
+              <line x1="198" y1="104" x2="198" y2="88" stroke="#15803d" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Weighted Sum o = sum alpha * v -->
+              <g class="svg-node" data-node-id="ar-node-sum" data-code-id="attnres-naive-math" data-label="公式 (3): 对未归一化的原始源 v 做加权求和 h_i = Σ α_{i,j} b_j">
+                <rect class="node-box" x="48" y="104" width="300" height="42" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="198" y="122" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">3. 凸组合聚合: h_i = α_(i,0) b₀ + Σ α_(i,j) b_j</text>
+                <text x="198" y="138" text-anchor="middle" font-size="9.8" fill="#075985">注意 Value 使用原始残差块 b_j (非归一化后 k_j)</text>
+              </g>
+              <line x1="198" y1="164" x2="198" y2="148" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Softmax Scoring + Learned Query q_i -->
+              <g class="svg-node" data-node-id="ar-node-softmax" data-code-id="attnres-naive-math" data-label="公式 (2): 逐 Token 在深度维 dim=0 计算点积与 Softmax">
+                <rect class="node-box" x="30" y="164" width="212" height="48" rx="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                <text x="136" y="184" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">2. 深度维 Softmax 打分</text>
+                <text x="136" y="201" text-anchor="middle" font-size="9.8" fill="#78350f">α_(i,j) = Softmax_j(q_iᵀ k_j)</text>
+              </g>
+
+              <g class="svg-node" data-node-id="ar-node-query" data-code-id="arloop-unshared-queries" data-label="第 i 有效子层独立学习的一维查询参数 q_i ∈ ℝ^d (零初始化)">
+                <rect class="node-box" x="256" y="164" width="114" height="48" rx="7" fill="#fae8ff" stroke="#a21caf" stroke-width="1.8"/>
+                <text x="313" y="184" text-anchor="middle" font-size="11" font-weight="700" fill="#86198f">专属查询 q_i</text>
+                <text x="313" y="201" text-anchor="middle" font-size="9.6" fill="#701a75">shape: [d]</text>
+              </g>
+              <line x1="256" y1="188" x2="244" y2="188" stroke="#a21caf" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Key RMSNorm -->
+              <line x1="136" y1="230" x2="136" y2="214" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="ar-node-knorm" data-code-id="attnres-naive-math" data-label="Key 专属归一化 attnres_norms[i]，消除不同深度残差块模长差异">
+                <rect class="node-box" x="30" y="230" width="212" height="38" rx="7" fill="#f1f5f9" stroke="#64748b" stroke-width="1.7"/>
+                <text x="136" y="253" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">1. Key 归一化: k_j = RMSNorm(b_j)</text>
+              </g>
+              <!-- Bypass value line directly to step 3 -->
+              <path d="M 296 286 L 296 226 L 362 226 L 362 125 L 350 125" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#arr-blue)"/>
+              <text x="322" y="254" text-anchor="middle" font-size="9.5" fill="#0369a1">原始 Value 直通</text>
+
+              <!-- Candidate Sources bottom -->
+              <line x1="136" y1="286" x2="136" y2="270" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <rect x="30" y="286" width="330" height="30" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+              <text x="195" y="305" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e3a8a">输入候选残差源序列 [ b₀, b₁, …, partial ] · 每个形状 [B, n, d]</text>
+
+              <!-- Right: Block Attention Residuals Grouping (Eq 4) -->
+              <rect x="398" y="10" width="350" height="318" rx="10" fill="rgba(15,118,110,0.04)" stroke="#0f766e" stroke-dasharray="5 3"/>
+              <text x="410" y="31" font-size="12.2" font-weight="700" fill="#0f766e">(b) 分块注意力残差 Block AttnRes (Eq. 4)</text>
+
+              <g class="svg-node" data-node-id="ar-node-partial" data-code-id="block-partial-accum" data-label="块内连续 S 个子层做加法累加: partial_block = partial_block + update">
+                <rect class="node-box" x="414" y="48" width="318" height="106" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+                <text x="573" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">块内：像 PreNorm 一样线性累加 (partial_block)</text>
+                <text x="573" y="92" text-anchor="middle" font-size="10.5" fill="#78350f">z_((k-1)S+1)  →  + z_((k-1)S+2)  → … →  + z_(kS)</text>
+                <text x="573" y="114" text-anchor="middle" font-size="10.2" fill="#92400e" id="blk-scale-line1">140M 配置: S = 6 个子层 (3 个物理层) 累加为 1 块</text>
+                <text x="573" y="134" text-anchor="middle" font-size="9.8" font-weight="600" fill="#b45309">未满 S 个子层前，当前部分和作为最后一个候选源参与路由</text>
+              </g>
+
+              <line x1="573" y1="154" x2="573" y2="178" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-dark)"/>
+
+              <g class="svg-node" data-node-id="ar-node-close" data-code-id="block-close-fn" data-label="凑满 S 个子层 (S//2 个物理层) 时调用 _maybe_close_block 封存 b_k">
+                <rect class="node-box" x="414" y="180" width="318" height="92" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+                <text x="573" y="203" text-anchor="middle" font-size="11.5" font-weight="700" fill="#134e4a">块边界：Close Block 封存完整块 b_k (Eq. 4)</text>
+                <text x="573" y="225" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f766e">if effective_layer_idx % (S // 2) == 0: blocks.append(partial)</text>
+                <text x="573" y="248" text-anchor="middle" font-size="10.2" fill="#115e59" id="blk-scale-line2">每次循环 (12 子层) 仅封存 2 个块 → 存储源数量压缩 6 倍！</text>
+              </g>
+
+              <text x="414" y="302" font-size="10.5" fill="#0f766e" font-weight="600">规律：官方 140M / 370M / 0.6B / 1.2B 全部令 S = L，</text>
+              <text x="414" y="318" font-size="10.5" fill="#0f766e" font-weight="600">即每轮循环固定切为 2 个残差块（前半栈一块、后半栈一块）。</text>
+            </svg>
+          </div>
+          <figcaption>
+            图 3.1c：<code>AttnRes</code> 算子逐步骤拆解与 <code>Block AttnRes</code> 分块压缩。深度注意力在序列的每个 Token 位置上独立计算权重 $\alpha_{i,j}^{(t)}$，使同一层内的不同词元能各自选择最需要的浅层或深层块。
+          </figcaption>
+        </figure>
+
+        <div class="formula-panel" tabindex="0" role="button" data-node-id="eq23-card" data-code-id="attnres-naive-math" data-label="论文公式 (2) & (3)：naive_attnres 参考实现">
+          <div class="formula-header">
+            <span class="formula-title">论文公式 (2) &amp; (3)：深度注意力系数 $\alpha_{i,j}$ 与加权残差聚合</span>
+            <span class="formula-link-cue">third_party/flash-linear-attention/fla/ops/attnres/naive.py · L59–80 →</span>
+          </div>
+          <div class="formula-math">
+            $$\boldsymbol{z}_j = f_j\big(\mathrm{Norm}(\boldsymbol{h}_{j-1})\big), \qquad \alpha_{i,j} = \mathrm{Softmax}_{j \in \{0,\dots,i\}}\!\left(\boldsymbol{q}_i^\top \mathrm{Norm}(\boldsymbol{z}_j)\right) \qquad (2)$$
+            $$\boldsymbol{h}_i = \alpha_{i,0}\boldsymbol{h}_0 + \sum_{j=1}^{i} \alpha_{i,j}\boldsymbol{z}_j \qquad (3)$$
+          </div>
+          <div class="formula-notes">
+            其中 $\boldsymbol{z}_0 := \boldsymbol{h}_0$，$\boldsymbol{q}_i \in \mathbb{R}^d$ 为第 $i$ 个子层的可学习查询向量。点击在右侧查看 <code>naive_attnres</code> 逐行公式对照。
+          </div>
+        </div>
+
+        <div class="formula-panel" tabindex="0" role="button" data-node-id="eq4-card" data-code-id="block-close-fn" data-label="论文公式 (4)：分块残差表征 _maybe_close_block">
+          <div class="formula-header">
+            <span class="formula-title">论文公式 (4)：连续 $S$ 子层分块残差表征 $\boldsymbol{b}_k$</span>
+            <span class="formula-link-cue">loopedlm/models/arloop/base.py · L98–119 →</span>
+          </div>
+          <div class="formula-math">
+            $$\boldsymbol{b}_k = \sum_{j=(k-1)S + 1}^{kS} \boldsymbol{z}_j \qquad (4)$$
+          </div>
+          <div class="formula-notes">
+            每个子层在「初始词嵌入 $\boldsymbol{b}_0$ + 前序已封存块 $\boldsymbol{b}_1,\dots,\boldsymbol{b}_{k-1}$ + 当前块内部分和」之上计算深度注意力。
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 3.2 PART 1: PAPER FIGURE 2(a) FAITHFUL + CODE-ENRICHED        -->
+      <!-- ===================================================================== -->
+      <section class="tutorial-section" id="sec-fig2a">
+        <h2>3.2 论文 Figure 2(a) 深度增强精读：循环 Transformer 中的分块注意力残差</h2>
+        <p>
+          下面直接在<strong>论文原图 Figure 2(a)</strong>（单次循环含 1 个 Transformer 层 = `Self-Attn` + `FFN` 共 2 个子层，块大小 $S=2$）的原始拓扑之上，补全原论文简图省略的四项代码实现细节，并将图中<strong>全部 15 个组件逐一绑定到官方仓库源码</strong>：
+        </p>
+        <ul>
+          <li><strong>共享 vs. 独立参数边界</strong>：中央 `Self-Attn (θ_A)` 与 `FFN (θ_F)` 跨循环共享同一套物理层权重 `transformer.h[0]`；但每个 `AttnRes` 框内的查询向量 $\boldsymbol{q}_1, \boldsymbol{q}_2, \boldsymbol{q}_3, \boldsymbol{q}_4$（`attnres_queries[0..3]`）与键归一化 `attnres_norms[0..3]` 按展开深度各自独立！</li>
+          <li><strong>左侧候选源托盘演化</strong>：忠实还原原图左侧 `[b₀]` → `[b₀, z₁]` → `[b₀, b₁]` → `[b₀, b₁, z₃]` 的候选集增长与橙框 `partial_block` 更替。</li>
+          <li><strong>右侧关块回路</strong>：忠实还原原图右侧 $z_1 + z_2 \to \boldsymbol{b}_1$（`Close the block b₁`）与 $z_3 + z_4 \to \boldsymbol{b}_2$（`Close the block b₂`）。</li>
+          <li><strong>顶部收尾聚合（Appendix A.1 &amp; 源码）</strong>：补全所有循环结束后的 `Final AttnRes (q_final)` → `ln_f` → `LMHead` 完整输出头路径。</li>
+        </ul>
+
+        <figure class="diagram-stage">
+          <div class="diagram-toolbar">
+            <strong>论文 Figure 2(a) 源码细节增强版：Block Attention Residual in a Looped Transformer</strong>
+            <div style="display:flex; align-items:center; gap:0.45rem;">
+              <button type="button" class="action-btn" id="fig2a-prev">← 上一步</button>
+              <button type="button" class="action-btn" id="fig2a-next">逐步追踪 →</button>
+              <button type="button" class="action-btn" id="fig2a-reset">全图总览</button>
+            </div>
+          </div>
+          <div class="module-jump-bar" aria-label="Figure 2a 关键模块快捷跳转">
+            <span class="module-jump-label">点击图中任意框或按钮：</span>
+            <button type="button" class="mod-chip" data-node-id="f2a-b0-1" data-code-id="embed-wte" data-label="Fig.2(a) 初始源托盘 [b₀ = h₀]">[b₀] 嵌入源</button>
+            <button type="button" class="mod-chip" data-node-id="f2a-ar1" data-code-id="attnres-fused-sublayer-norm" data-label="Fig.2(a) Loop 1 AttnRes (q₁ + 融合 attn_norm)">AttnRes (q₁)</button>
+            <button type="button" class="mod-chip" data-node-id="f2a-sa1" data-code-id="arloop-loop-step" data-label="Fig.2(a) Loop 1 Self-Attn (共享 θ_A, step_idx=0)">Self-Attn (θ_A)</button>
+            <button type="button" class="mod-chip" data-node-id="f2a-close1" data-code-id="block-close-fn" data-label="Fig.2(a) Close the block b₁: b₁ = z₁ + z₂">Close block b₁</button>
+            <button type="button" class="mod-chip" data-node-id="f2a-ar3" data-code-id="arloop-unshared-queries" data-label="Fig.2(a) Loop 2 AttnRes (独立查询 q₃ vs 共享 θ_A)">Loop 2 AttnRes (q₃)</button>
+            <button type="button" class="mod-chip" data-node-id="f2a-final" data-code-id="arloop-final-head" data-label="Fig.2(a) 顶部收尾: Final AttnRes (q_final) → ln_f → LMHead">Final AttnRes → y</button>
+          </div>
+          <div class="svg-canvas">
+            <svg viewBox="0 0 760 610" role="img" aria-label="论文 Figure 2a 循环分块注意力残差完整架构与代码映射图">
+              <!-- Top Finalization Stage (Code detail enrichment on top of Fig 2a's "Next recurrence") -->
+              <g class="svg-node" data-node-id="f2a-final" data-code-id="arloop-final-head" data-label="收尾聚合: _final_attn_res(q_final, [b₀, b₁, b₂]) → ln_f → LMHead → y">
+                <rect class="node-box" x="186" y="12" width="368" height="46" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+                <text x="370" y="32" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">Next Recurrence / 收尾: Final AttnRes (q_final) → ln_f → LMHead</text>
+                <text x="370" y="48" text-anchor="middle" font-size="10" fill="#166534">源码补充: _final_attn_res(blocks=[b₀,b₁,b₂]) 汇聚最终隐藏态输出 y</text>
+              </g>
+              <line x1="370" y1="92" x2="370" y2="60" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- ========================================================= -->
+              <!-- LOOP 2 REGION (Exact Paper Fig. 2a Upper Half + Details)  -->
+              <!-- ========================================================= -->
+              <rect x="14" y="72" width="732" height="236" rx="10" fill="rgba(15,118,110,0.04)" stroke="#0f766e" stroke-dasharray="5 3"/>
+              <text x="28" y="92" font-size="12.5" font-weight="700" fill="#0f766e">Loop 2（复用共享权重 θ_A, θ_F · 切换第 2 轮独立深度查询 q₃, q₄）</text>
+
+              <!-- Loop 2 FFN (θ_F) -->
+              <g class="svg-node" data-node-id="f2a-ffn2" data-code-id="sublayer-ffn" data-label="Loop 2 FFN: 复用 transformer.h[0].mlp (θ_F)，输出增量 z₄">
+                <rect class="node-box" x="256" y="96" width="228" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
+                <text x="370" y="113" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">FFN (共享 θ_F)</text>
+                <text x="370" y="126" text-anchor="middle" font-size="9.6" fill="#6d28d9">block.mlp(hidden) → 产出 z₄</text>
+              </g>
+
+              <!-- Loop 2 AttnRes before FFN (q_4) -->
+              <line x1="370" y1="148" x2="370" y2="134" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="f2a-ar4" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 2 FFN 前 AttnRes: 使用独立 q₄ (attnres_queries[3]) + 融合 mlp_norm">
+                <rect class="node-box" x="256" y="148" width="228" height="38" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="370" y="165" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">AttnRes (独立查询 q₄ · idx=3)</text>
+                <text x="370" y="179" text-anchor="middle" font-size="9.6" fill="#0f766e">聚合 [b₀, b₁, z₃] + 融合 mlp_norm</text>
+              </g>
+
+              <!-- Left Tray 4: [ b0 | b1 | z3 (orange partial) ] -->
+              <g class="svg-node" data-node-id="f2a-tray4" data-code-id="block-partial-accum" data-label="Loop 2 FFN 候选源托盘: 已完成块 [b₀, b₁] + 当前块部分和 partial=z₃">
+                <rect class="node-box" x="28" y="146" width="186" height="42" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+                <rect x="36" y="153" width="48" height="28" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="60" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">b₀</text>
+                <rect x="90" y="153" width="52" height="28" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
+                <text x="116" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">b₁</text>
+                <rect x="148" y="153" width="58" height="28" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                <text x="177" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">z₃</text>
+              </g>
+              <line x1="214" y1="167" x2="254" y2="167" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Loop 2 Self-Attn (θ_A) -->
+              <line x1="370" y1="202" x2="370" y2="188" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="f2a-sa2" data-code-id="arloop-loop-step" data-label="Loop 2 Self-Attn: 复用 transformer.h[0].attn (θ_A)，KV-Cache step_idx=1">
+                <rect class="node-box" x="256" y="202" width="228" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="370" y="219" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">Self-Attn (共享 θ_A)</text>
+                <text x="370" y="232" text-anchor="middle" font-size="9.6" fill="#0369a1">KV step_idx = 1 → 产出 z₃</text>
+              </g>
+
+              <!-- Loop 2 AttnRes before Self-Attn (q_3) -->
+              <line x1="370" y1="254" x2="370" y2="240" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="f2a-ar3" data-code-id="arloop-unshared-queries" data-label="Loop 2 Self-Attn 前 AttnRes: 使用独立 q₃ (attnres_queries[2]) + 融合 attn_norm">
+                <rect class="node-box" x="256" y="254" width="228" height="38" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="370" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">AttnRes (独立查询 q₃ · idx=2)</text>
+                <text x="370" y="285" text-anchor="middle" font-size="9.6" fill="#0f766e">聚合 [b₀, b₁] + 融合 attn_norm</text>
+              </g>
+
+              <!-- Left Tray 3: [ b0 | b1 ] -->
+              <g class="svg-node" data-node-id="f2a-tray3" data-code-id="block-close-fn" data-label="Loop 2 起点候选源托盘: [b₀, b₁] (b₁ 已在上一块末尾封存)">
+                <rect class="node-box" x="56" y="252" width="130" height="42" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+                <rect x="64" y="259" width="50" height="28" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="89" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">b₀</text>
+                <rect x="122" y="259" width="56" height="28" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
+                <text x="150" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">b₁</text>
+              </g>
+              <line x1="186" y1="273" x2="254" y2="273" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Right Side of Loop 2: z3 + z4 -> (+) -> Close the block b2 -->
+              <path d="M 484 220 L 530 220 L 530 176" fill="none" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <text x="506" y="214" font-size="10.5" font-weight="700" fill="#0369a1">z₃</text>
+              <path d="M 484 114 L 530 114 L 530 152" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <text x="506" y="108" font-size="10.5" font-weight="700" fill="#5b21b6">z₄</text>
+
+              <circle cx="530" cy="164" r="11" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+              <text x="530" y="168" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">+</text>
+              <line x1="541" y1="164" x2="564" y2="164" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <g class="svg-node" data-node-id="f2a-close2" data-code-id="block-close-fn" data-label="Close the block b₂: 满 S=2 个子层，b₂ = z₃ + z₄ 封存进 blocks">
+                <rect class="node-box" x="566" y="136" width="166" height="56" rx="7" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+                <text x="649" y="157" text-anchor="middle" font-size="11.5" font-weight="700" fill="#134e4a">Residual block</text>
+                <text x="649" y="175" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">b₂ = z₃ + z₄</text>
+                <text x="649" y="206" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">Close the block b₂</text>
+              </g>
+
+              <!-- ========================================================= -->
+              <!-- LOOP 1 REGION (Exact Paper Fig. 2a Lower Half + Details)  -->
+              <!-- ========================================================= -->
+              <rect x="14" y="324" width="732" height="236" rx="10" fill="rgba(29,78,216,0.04)" stroke="#2563eb" stroke-dasharray="5 3"/>
+              <text x="28" y="344" font-size="12.5" font-weight="700" fill="#1d4ed8">Loop 1（首次执行物理层权重 θ_A, θ_F · 使用第 1 轮独立深度查询 q₁, q₂）</text>
+
+              <!-- Loop 1 transition arrow to Loop 2 -->
+              <line x1="370" y1="348" x2="370" y2="294" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Loop 1 FFN (θ_F) -->
+              <g class="svg-node" data-node-id="f2a-ffn1" data-code-id="sublayer-ffn" data-label="Loop 1 FFN: 执行 transformer.h[0].mlp (θ_F)，输出增量 z₂">
+                <rect class="node-box" x="256" y="348" width="228" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
+                <text x="370" y="365" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">FFN (θ_F)</text>
+                <text x="370" y="378" text-anchor="middle" font-size="9.6" fill="#6d28d9">block.mlp(hidden) → 产出 z₂</text>
+              </g>
+
+              <!-- Loop 1 AttnRes before FFN (q_2) -->
+              <line x1="370" y1="400" x2="370" y2="386" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="f2a-ar2" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 1 FFN 前 AttnRes: 使用独立 q₂ (attnres_queries[1]) + 融合 mlp_norm">
+                <rect class="node-box" x="256" y="400" width="228" height="38" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="370" y="417" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">AttnRes (独立查询 q₂ · idx=1)</text>
+                <text x="370" y="431" text-anchor="middle" font-size="9.6" fill="#0f766e">聚合 [b₀, z₁] + 融合 mlp_norm</text>
+              </g>
+
+              <!-- Left Tray 2: [ b0 | z1 (orange partial) ] -->
+              <g class="svg-node" data-node-id="f2a-tray2" data-code-id="block-partial-accum" data-label="Loop 1 FFN 候选源托盘: 词嵌入 b₀ + 当前未闭合块 partial=z₁">
+                <rect class="node-box" x="56" y="398" width="132" height="42" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+                <rect x="64" y="405" width="50" height="28" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="89" y="423" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">b₀</text>
+                <rect x="122" y="405" width="58" height="28" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                <text x="151" y="423" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">z₁</text>
+              </g>
+              <line x1="188" y1="419" x2="254" y2="419" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Loop 1 Self-Attn (θ_A) -->
+              <line x1="370" y1="454" x2="370" y2="440" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="f2a-sa1" data-code-id="arloop-loop-step" data-label="Loop 1 Self-Attn: 执行 transformer.h[0].attn (θ_A)，KV-Cache step_idx=0">
+                <rect class="node-box" x="256" y="454" width="228" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="370" y="471" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">Self-Attn (θ_A)</text>
+                <text x="370" y="484" text-anchor="middle" font-size="9.6" fill="#0369a1">KV step_idx = 0 → 产出 z₁</text>
+              </g>
+
+              <!-- Loop 1 AttnRes before Self-Attn (q_1) -->
+              <line x1="370" y1="506" x2="370" y2="492" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="f2a-ar1" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 1 首个 AttnRes: 使用 q₁ (attnres_queries[0]) + 融合 attn_norm">
+                <rect class="node-box" x="256" y="506" width="228" height="38" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="370" y="523" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">AttnRes (独立查询 q₁ · idx=0)</text>
+                <text x="370" y="537" text-anchor="middle" font-size="9.6" fill="#0f766e">初始源 [b₀] + 融合 attn_norm</text>
+              </g>
+
+              <!-- Left Tray 1: [ b0 ] -->
+              <g class="svg-node" data-node-id="f2a-b0-1" data-code-id="embed-wte" data-label="初始嵌入源 b₀ = h₀ = _embed_tokens(input_ids)">
+                <rect class="node-box" x="88" y="504" width="68" height="42" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+                <text x="122" y="529" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">b₀</text>
+              </g>
+              <line x1="156" y1="525" x2="254" y2="525" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Right Side of Loop 1: z1 + z2 -> (+) -> Close the block b1 -->
+              <path d="M 484 472 L 530 472 L 530 428" fill="none" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <text x="506" y="466" font-size="10.5" font-weight="700" fill="#0369a1">z₁</text>
+              <path d="M 484 366 L 530 366 L 530 404" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <text x="506" y="360" font-size="10.5" font-weight="700" fill="#5b21b6">z₂</text>
+
+              <circle cx="530" cy="416" r="11" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+              <text x="530" y="420" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">+</text>
+              <line x1="541" y1="416" x2="564" y2="416" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <g class="svg-node" data-node-id="f2a-close1" data-code-id="block-close-fn" data-label="Close the block b₁: 满 S=2 个子层，b₁ = z₁ + z₂ 封存并送入 Loop 2 托盘">
+                <rect class="node-box" x="566" y="388" width="166" height="56" rx="7" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+                <text x="649" y="409" text-anchor="middle" font-size="11.5" font-weight="700" fill="#134e4a">Residual block</text>
+                <text x="649" y="427" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">b₁ = z₁ + z₂</text>
+                <text x="649" y="458" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">Close the block b₁</text>
+              </g>
+
+              <!-- Paper Fig. 2a Bottom Legend -->
+              <rect x="28" y="576" width="18" height="18" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+              <text x="54" y="589" font-size="11" fill="currentColor">b₀ = h₀ (embedding 初始词嵌入锚点)</text>
+
+              <rect x="272" y="576" width="18" height="18" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
+              <text x="298" y="589" font-size="11" fill="currentColor">b_k (已闭合封存的完整残差块)</text>
+
+              <rect x="498" y="576" width="18" height="18" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+              <text x="524" y="589" font-size="11" fill="currentColor">Current partial block (当前块内累加部分和)</text>
+            </svg>
+          </div>
+          <figcaption id="fig2a-caption">
+            论文 Figure 2(a) 精读增强图：完整保留原图 <code>Loop 1 → Loop 2</code> 的左托盘、中主干、右封块拓扑，并补齐了子层独立查询 $\boldsymbol{q}_1\dots\boldsymbol{q}_4$、融合输入 RMSNorm、独立 KV 槽位以及顶部的 <code>Final AttnRes</code> 收尾链路。点击任意方框即可在右侧检视对应源码。
+          </figcaption>
+        </figure>
+
+        <div class="formula-panel" tabindex="0" role="button" data-node-id="eq-arloop-exec" data-code-id="arloop-loop-step" data-label="ARLoop 三重循环主干：AttnResFLAFusedNorm._run_loops">
+          <div class="formula-header">
+            <span class="formula-title">循环深度路由与参数共享/解耦关系（对应 Figure 2a 完整执行循环）</span>
+            <span class="formula-link-cue">loopedlm/models/arloop/fla_softmax.py · L162–228 →</span>
+          </div>
+          <div class="formula-math">
+            $$\boldsymbol{z}_{2LR} \;\xleftarrow{f_{2L}(\cdot;\,\theta_{2L})}\; \mathrm{AttnRes}(\boldsymbol{q}_{2LR}, \mathcal{B}), \qquad \Theta_{\text{shared}} = \{\theta_1,\dots,\theta_{2L}\}, \qquad \Theta_{\text{unshared}} = \{\boldsymbol{q}_1,\dots,\boldsymbol{q}_{2LR}, \boldsymbol{q}_{\text{final}}\}$$
+          </div>
+          <div class="formula-notes">
+            展开子层下标 <code>sublayer_idx</code> 从 $0$ 递增至 $2LR-1$，物理层通过取模 <code>(sublayer_idx // 2) % n_layer</code> 循环复用，而深度查询 <code>attnres_queries[sublayer_idx]</code> 严格按展开步一对一独立索引。
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 3.2 PART 2: PAPER FIGURE 2(b) & 2(c) SLIDING WINDOW           -->
+      <!-- ===================================================================== -->
+      <section class="tutorial-section" id="sec-fig2bc">
+        <h2>3.2 论文 Figure 2(b) &amp; 2(c) 深度增强精读：Full-History vs. Sliding-Window Depth Attention</h2>
+        <p>
+          随着循环次数 $R$ 增加，已完成残差块序列 $\mathcal{B} = \{\boldsymbol{b}_0, \boldsymbol{b}_1, \dots, \boldsymbol{b}_m\}$ 不断变长。在循环 Transformer 中，由于同一组层参数被反复调用，不同循环轮次产生的残差块高度冗余，近期块已经包含经多轮循环提炼后的信息。
+        </p>
+        <p>
+          因此论文在 <strong>Figure 2(b) 全历史深度注意力</strong> 基础上提出了 <strong>Figure 2(c) 滑动窗口深度注意力</strong>：给定窗口大小 $W$，候选源集合被裁剪为 $\mathcal{B}_W = \{\boldsymbol{b}_0, \boldsymbol{b}_{\max(1, m-W+1)}, \dots, \boldsymbol{b}_m\}$。下图默认设为论文原图完全一致的 $m=5, W=3$（即 $\mathcal{B}_W = \{\boldsymbol{b}_0, \boldsymbol{b}_3, \boldsymbol{b}_4, \boldsymbol{b}_5\}$），你也可以拖动滑块动态改变 $m$ 与 $W$，并<strong>点击图中任一残差块或路由器查看对应源码</strong>：
+        </p>
+
+        <figure class="diagram-stage">
+          <div class="slider-row">
+            <label for="sw-m-slider">
+              残差块上界 m = <span id="sw-m-val">5</span>（原图 Fig.2b/c 为 m=5）
+              <input type="range" id="sw-m-slider" min="3" max="8" value="5">
+            </label>
+            <label for="sw-w-slider">
+              滑动窗口 W = <span id="sw-w-val">3</span>（论文 R&gt;2 默认 W=3）
+              <input type="range" id="sw-w-slider" min="1" max="6" value="3">
+            </label>
+          </div>
+          <div class="module-jump-bar" aria-label="Figure 2b/2c 可点击模块">
+            <span class="module-jump-label">点击模块看源码：</span>
+            <button type="button" class="mod-chip" data-node-id="sw-chip-full" data-code-id="block-close-fn" data-label="Fig.2(b) 全历史候选集 B = _attn_res_values(blocks, partial)">Fig.2(b) 全历史 B</button>
+            <button type="button" class="mod-chip" data-node-id="sw-chip-slice" data-code-id="sliding-window-select" data-label="Fig.2(c) 滑动窗口切片 (values[0], *values[-W:])">Fig.2(c) 窗口切片 B_W</button>
+            <button type="button" class="mod-chip" data-node-id="sw-chip-triton" data-code-id="triton-online-softmax" data-label="Triton 寄存器 Online-Softmax 融合内核 attnres_fwd_kernel">AttnRes Triton 融合核</button>
+          </div>
+          <div class="svg-canvas" id="fig2bc-mount"></div>
+          <figcaption>
+            论文 Figure 2(b) &amp; 2(c) 精读增强图：(b) 访问全部历史块 $\mathcal{B}$；(c) 始终保留初始词嵌入锚点 $\boldsymbol{b}_0$（<code>values[0]</code>）与最近 $W$ 个块（含橙色框当前 `partial` 块），中间远期旧块（如 $\boldsymbol{b}_1, \boldsymbol{b}_2$）灰显不参与打分，直接减少 HBM 带宽读取。
+          </figcaption>
+        </figure>
+
+        <div class="formula-panel" tabindex="0" role="button" data-node-id="eq-sw-card" data-code-id="sliding-window-select" data-label="滑动窗口源集合裁剪：_select_values">
+          <div class="formula-header">
+            <span class="formula-title">全历史源集合 $\mathcal{B}$ 与滑动窗口源集合 $\mathcal{B}_W$（Section 3.2 核心公式）</span>
+            <span class="formula-link-cue">loopedlm/models/arloop/fla_softmax.py · L78–93 →</span>
+          </div>
+          <div class="formula-math">
+            $$\mathcal{B} = \{\boldsymbol{b}_0, \boldsymbol{b}_1, \dots, \boldsymbol{b}_m\}, \qquad \mathcal{B}_W = \big\{\boldsymbol{b}_0,\; \boldsymbol{b}_{\max(1,\, m - W + 1)},\; \dots,\; \boldsymbol{b}_m\big\}$$
+          </div>
+          <div class="formula-notes">
+            源码实现仅一行元组拼接：<code>return (values[0], *values[-recent_count:])</code>。论文在 $R \le 2$ 时使用全历史 $\mathcal{B}$，在 $R &gt; 2$（含 0.6B 与 1.2B 预训练模型，$R=3$）时默认启用 $W=3$ 的 $\mathcal{B}_W$。
+          </div>
+        </div>
+
+        <div class="insight-strip">
+          <p>
+            <strong>跨节实证闭环（为什么标准 Transformer 用滑动窗口会退化，而循环 Transformer 反而更强？）：</strong>在论文 4.1 节 Fig. 3 与附录 Table 9 中，同为 48 子层等效深度时，24 层非循环标准 Transformer 各层特征正交互补，套用 $W=3$ 窗口会使 PPL 暴跌恶化 <strong>$+3.13$</strong>（$13.65 \to 16.78$）；而 6 层循环 4 次的 ARLoop 跨循环同位块余弦相似度高达 $0.62 \sim 0.69$（大尺度 0.6B/1.2B 达 $0.78 \sim 0.91$），全历史模型在末端 96% 的深度注意力权重本就自发集中在 $\boldsymbol{b}_0$ 与最近 3 个块上，因此套用 $W=3$ 不仅省去远期干扰使 PPL 净优 <strong>$-0.04$</strong>（$16.07 \to 16.03$），还将吞吐开销从 15% 压缩至 10%。
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SUMMARY COMPARISON TABLE                                              -->
+      <!-- ===================================================================== -->
+      <section class="tutorial-section" id="sec-summary">
+        <h2>第 3 节四种残差架构全维度对照表（点击任意行定位对应核心类）</h2>
+        <div class="table-wrap">
+          <table class="arch-table">
+            <thead>
+              <tr>
+                <th>架构名称</th>
+                <th>独立层参数</th>
+                <th>有效子层深度</th>
+                <th>深度聚合公式</th>
+                <th>单步读取源个数</th>
+                <th>对应源码入口</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-node-id="tbl-std" data-code-id="std-gpt-forward" data-label="标准非循环 PreNorm Transformer (GPT)">
+                <td><strong>Standard PreNorm</strong></td>
+                <td>$2L$</td>
+                <td>$2L$</td>
+                <td>$\boldsymbol{h}_i = \boldsymbol{h}_{i-1} + \boldsymbol{z}_i$（固定系数 $1$）</td>
+                <td>$1$</td>
+                <td><code>GPT.forward</code></td>
+              </tr>
+              <tr data-node-id="tbl-loop" data-code-id="looped-prenorm-run" data-label="循环 PreNorm 基线 (PreNormLoop)">
+                <td><strong>PreNormLoop</strong></td>
+                <td>$2L$（共享）</td>
+                <td>$2LR$</td>
+                <td>$R$ 轮循环共用单条系数 $1$ 累加流</td>
+                <td>$1$（深层易混叠）</td>
+                <td><code>PreNorm._run_loops</code></td>
+              </tr>
+              <tr data-node-id="tbl-full" data-code-id="arloop-loop-step" data-label="全历史循环注意力残差 (ARLoop_full)">
+                <td><strong>ARLoop<sub>full</sub></strong></td>
+                <td>$2L + \text{轻量 }\boldsymbol{q}_i$</td>
+                <td>$2LR$</td>
+                <td>块内累加 $\boldsymbol{b}_k$ + 全历史跨块 Softmax 路由</td>
+                <td>$m + 1$（随 $R$ 线性增长）</td>
+                <td><code>AttnResFLAFusedNorm</code></td>
+              </tr>
+              <tr data-node-id="tbl-sw" data-code-id="sliding-window-select" data-label="滑动窗口循环注意力残差 (ARLoop_sw 默认)">
+                <td><strong>ARLoop<sub>sw</sub>（默认）</strong></td>
+                <td>$2L + \text{轻量 }\boldsymbol{q}_i$</td>
+                <td>$2LR$</td>
+                <td>块内累加 + 锚点 $\boldsymbol{b}_0$ 与最近 $W$ 块 Softmax</td>
+                <td>$\le W + 1$（默认 $\le 4$ 个源）</td>
+                <td><code>_select_values (W=3)</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="doc-footer">
+        依据论文 <code>arXiv:2611.05234v1</code> 第 3 节原文与本仓库 <code>loopedlm/</code>、<code>third_party/flash-linear-attention/</code> 真实源码构建。
+      </footer>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- STICKY RIGHT-SIDE SYNCHRONIZED CODE INSPECTOR                         -->
+    <!-- ===================================================================== -->
+    <aside class="code-inspector" id="desktop-code-inspector" aria-label="右侧联动源码检视器">
+      <div class="inspector-active-banner">
+        <span id="active-node-banner">当前选中模块：词嵌入 h₀ = wte(x)</span>
+        <code id="active-code-key">embed-wte</code>
+      </div>
+
+      <div class="inspector-head">
+        <div class="inspector-title-row">
+          <h2 class="inspector-title" id="code-title">词元嵌入层 h₀ = _embed_tokens(input_ids)</h2>
+          <button type="button" class="copy-code-btn" id="copy-code-btn">复制代码</button>
+        </div>
+        <div class="inspector-filepath" id="code-filepath">loopedlm/models/arloop/base.py · L92–97 &amp; arloop.py · L51–53</div>
+      </div>
+
+      <div class="code-tablist" role="tablist" aria-label="切换代码展示模式">
+        <button type="button" role="tab" id="tab-readable" aria-selected="true">公式等价实现 (PyTorch)</button>
+        <button type="button" role="tab" id="tab-repo" aria-selected="false">仓库真实源码 (loopedlm)</button>
+      </div>
+
+      <div class="inspector-mapping" id="code-mapping"></div>
+
+      <div class="code-panels">
+        <div role="tabpanel" id="panel-readable" aria-labelledby="tab-readable" tabindex="0">
+          <div class="code-panel-inner">
+            <pre class="code-pre" id="pre-readable"><code id="code-readable-body"></code></pre>
+          </div>
+        </div>
+        <div role="tabpanel" id="panel-repo" aria-labelledby="tab-repo" hidden="until-found">
+          <div class="code-panel-inner">
+            <pre class="code-pre" id="pre-repo"><code id="code-repo-body"></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="inspector-foot" id="code-explanation"></div>
+    </aside>
+  </div>
+
+  <!-- Narrow Phone Fallback Dialog (<= 720px) -->
+  <dialog id="mobile-code-dialog" closedby="any" aria-labelledby="mobile-code-title">
+    <div class="dialog-bar">
+      <strong id="mobile-code-title">联动代码检视</strong>
+      <form method="dialog">
+        <button type="submit" class="copy-code-btn">关闭</button>
+      </form>
+    </div>
+    <div style="padding: 0.65rem 1rem; background: #101829; border-bottom: 1px solid #26344f; font-family: var(--mono); font-size: 0.79rem; color: #93c5fd;" id="mobile-code-filepath"></div>
+    <div style="max-height: 62dvh; overflow: auto; padding: 0.7rem 0;">
+      <pre class="code-pre"><code id="mobile-code-body"></code></pre>
+    </div>
+    <div style="padding: 0.65rem 1rem; background: #101829; border-top: 1px solid #26344f; font-size: 0.81rem; color: #cbd5e1;" id="mobile-code-explanation"></div>
+  </dialog>
+
+  <script>
+    // =========================================================================
+    // 1. GRANULAR MODULE-LEVEL CODE DICTIONARY (16 distinct module entries!)
+    // =========================================================================
+    const CODE_ENTRIES = {
+      "embed-wte": {
+        title: "初始词元嵌入与锚点源：b₀ = z₀ := h₀ ∈ ℝ^{n×d}",
+        filepath: "loopedlm/models/arloop/base.py · L92–97 & loopedlm/models/arloop/arloop.py · L51–53",
+        mappings: [
+          ["x (输入词元 ID)", "input_ids: [B, n]"],
+          ["h₀ = b₀ (词嵌入源)", "input_embeds: [B, n, d]"],
+          ["嵌入缩放因子", "self.emb_scale"],
+          ["残差存储精度", ".to(dtype=torch.bfloat16)"]
+        ],
+        explanation: "对应图中底部的初始词嵌入模块 b₀ = h₀：词表权重 wte 以 FP32 维护主参数，前向查表乘上缩放系数后转为 BF16 作为残差块列表的首个永久锚点源 blocks = [input_embeds]。",
+        readableStartLine: 1,
+        readableHighlights: [2, 5, 6],
+        readable: `def embed_tokens_as_anchor_b0(input_ids, wte, emb_scale=1.0):
+    h0 = wte(input_ids)                     # 查表得到词嵌入 h₀ ∈ ℝ^{B × n × d}
+    if emb_scale != 1.0:
+        h0 = h0 * emb_scale
+    b0 = h0.to(torch.bfloat16)              # FLA 深度注意力算子要求所有残差源统一为 BF16
+    blocks = [b0]                           # b₀ 作为第 0 号永久残差源存入列表首位
+    return b0, blocks`,
+        repoStartLine: 92,
+        repoHighlights: [93, 95, 100, 101],
+        repo: `    # loopedlm/models/arloop/base.py
+    def _embed_tokens(self, input_ids: torch.Tensor) -> torch.Tensor:
+        input_embeds = self.transformer.wte(input_ids)
+        if self.emb_scale != 1:
+            input_embeds = input_embeds * self.emb_scale
+        return input_embeds
+
+    # loopedlm/models/arloop/arloop.py
+    def _embed_tokens(self, input_ids: torch.Tensor) -> torch.Tensor:
+        """Keep embedding parameters in FP32 and residual storage in BF16."""
+        return super()._embed_tokens(input_ids).to(dtype=torch.bfloat16)`
+      },
+
+      "rmsnorm-module": {
+        title: "子层前置归一化算子：Norm(h_{i-1}) = RMSNorm (FP32 统计量)",
+        filepath: "loopedlm/modules/norms.py · L3–17",
+        mappings: [
+          ["Norm(·)", "RMSNorm (ϵ = 1e-5)"],
+          ["均方根倒数", "torch.rsqrt(x.pow(2).mean(-1) + eps)"],
+          ["可学习缩放向量", "self.weight: [d]"]
+        ],
+        explanation: "对应图中子层前的 Norm 框：全论文所有模型均采用无偏置 RMSNorm (ϵ = 1e-5)。源码中显式关闭 autocast 在 FP32 下计算平方均值与 rsqrt，防止 BF16 下深层循环数值上溢或下溢，随后再转回激活精度乘上可学习参数 self.weight。",
+        readableStartLine: 1,
+        readableHighlights: [3, 4],
+        readable: `def rms_norm_fp32(x: torch.Tensor, weight: torch.Tensor, eps: float = 1e-5):
+    x_fp32 = x.float()
+    rstd = torch.rsqrt(x_fp32.pow(2).mean(dim=-1, keepdim=True) + eps)
+    normed = (x_fp32 * rstd).to(dtype=x.dtype)
+    return normed * weight`,
+        repoStartLine: 3,
+        repoHighlights: [9, 10, 13, 14],
+        repo: `class RMSNorm(torch.nn.Module):
+    def __init__(self, dim: int, eps: float = 1e-6):
+        super().__init__()
+        self.eps = eps
+        self.weight = torch.nn.Parameter(torch.ones(dim))
+
+    def _norm(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps)
+
+    def forward(self, x):
+        with torch.autocast(enabled=False, device_type=x.device.type):
+            return self._norm(x.float()).type_as(x) * self.weight`
+      },
+
+      "sublayer-attn": {
+        title: "自注意力子层 f_{2ℓ-1}：CausalSelfAttention (RoPE + QK-Norm + 门控 Value Residual)",
+        filepath: "loopedlm/modules/mixer.py · L52–115",
+        mappings: [
+          ["θ_A (投影权重)", "c_q, c_k, c_v, c_proj"],
+          ["位置编码与稳定化", "RoPE (θ=50000) + QK-Norm"],
+          ["门控 Value Residual", "v = v + 2*sigmoid(ve_gate(x)) * ve"],
+          ["输出增量 z_j", "return self.c_proj(y)"]
+        ],
+        explanation: "对应图中的 Self-Attn (θ_A) 子层框：除了标准因果多头/分组查询注意力 (MHA / GQA)、RoPE 旋转位置编码与 QK-Norm 外，注意第 66–71 行注入了门控词元级 Value Residual (Appendix A.1)，能有效阻止大等效深度下的 Token 表征坍塌。",
+        readableStartLine: 1,
+        readableHighlights: [3, 6, 7, 9, 10, 11],
+        readable: `def self_attention_sublayer(x_normed, c_q, c_k, c_v, c_proj, freqs_cis, ve=None, ve_gate=None):
+    # 1. QKV 线性投影 (在循环模型中 c_q/c_k/c_v/c_proj 权重跨循环完全共享)
+    q, k, v = c_q(x_normed), c_k(x_normed), c_v(x_normed)
+    # 2. 交替层注入门控 Value Residual (Appendix A.1 防深层表征坍塌)
+    if ve is not None and ve_gate is not None:
+        gate = 2.0 * torch.sigmoid(ve_gate(x_normed[..., :32]))
+        v = v + gate.unsqueeze(-1) * ve
+    # 3. RoPE 旋转位置编码 + Per-head QK-RMSNorm + FlashAttention
+    q, k = apply_rope(q, k, freqs_cis)
+    q, k = rms_norm_no_weight(q), rms_norm_no_weight(k)
+    attn_out = flash_attn_func(q, k, v, causal=True)
+    return c_proj(attn_out)   # 返回纯子层更新增量 z_j`,
+        repoStartLine: 59,
+        repoHighlights: [61, 62, 63, 70, 71, 81, 83, 111, 114],
+        repo: `        B, T, C = x.size()
+        q = self.c_q(x).view(B, T, self.n_head, self.head_dim)
+        k = self.c_k(x).view(B, T, self.n_kv_head, self.head_dim)
+        v = self.c_v(x).view(B, T, self.n_kv_head, self.head_dim)
+
+        ve = kwargs.get("ve")
+        if ve is not None and self.ve_gate is not None:
+            ve = ve.view(B, T, self.n_kv_head, self.head_dim)
+            if getattr(self.config, "cast_value_embeddings_to_residual_dtype", False):
+                ve = ve.to(dtype=v.dtype)
+            gate = 2 * torch.sigmoid(self.ve_gate(x[..., :self.ve_gate_channels]))
+            v = v + gate.unsqueeze(-1) * ve
+        # ...
+        if self.config.rope_settings.use_rope:
+            q, k = apply_rotary_emb_complex_like(q, k, freqs_cis=freqs_cis)
+        if self.config.qk_norm:
+            q, k = norm(q), norm(k)
+        # ...
+        y = flash_attn.flash_attn_func(q, k, v, causal=True, window_size=window_size, dropout_p=dropout_p)
+        y = y.contiguous().view(B, T, C)
+        return self.c_proj(y)`
+      },
+
+      "sublayer-ffn": {
+        title: "前馈网络子层 f_{2ℓ}：BaseMLP (140M/370M ReLU²) 与 GatedMLP (0.6B/1.2B SwiGLU)",
+        filepath: "loopedlm/modules/mlp.py · L7–41",
+        mappings: [
+          ["受控实验 FFN (θ_F)", "BaseMLP: proj(ReLU²(fc(x)))"],
+          ["大尺度预训练 FFN (θ_F)", "GatedMLP: proj(SiLU(gate) * up)"],
+          ["输出增量 z_j", "shape [B, n, d]"]
+        ],
+        explanation: "对应图中的 FFN (θ_F) 子层框：受控实验 (Section 4, 140M/370M) 采用 BaseMLP + ReLU² 激活；大尺度现实预训练 (Section 5, 0.6B/1.2B) 采用 GatedMLP (SwiGLU)。两者均不包含残差加法，直接输出子层更新向量 z_j。",
+        readableStartLine: 1,
+        readableHighlights: [3, 8, 9],
+        readable: `# 1. 140M / 370M 受控实验采用的 ReLU² FFN
+def base_mlp_sublayer(x_normed, fc, proj):
+    return proj(F.relu(fc(x_normed)).square() * 0.5)
+
+# 2. ARLoop-0.6B / 1.2B 大尺度模型采用的 SwiGLU FFN
+def swiglu_mlp_sublayer(x_normed, fc_gate_up, proj):
+    gate, up = fc_gate_up(x_normed).chunk(2, dim=-1)
+    return proj(F.silu(gate) * up)    # 返回纯增量 z_j`,
+        repoStartLine: 7,
+        repoHighlights: [21, 22, 38, 39, 40, 41],
+        repo: `class BaseMLP(torch.nn.Module):
+    def __init__(self, config: AnyConfig, layer_id: int = 0, in_features: int = 0) -> None:
+        super().__init__()
+        in_features = config.n_embd if in_features == 0 else in_features
+        self.fc = config.Linear(in_features, config.intermediate_size, bias=config.bias, init_method=config.init.fn("in_proj", layer_id))
+        self.proj = config.Linear(config.intermediate_size, config.n_embd, bias=config.bias, init_method=config.init.fn("out_proj", layer_id))
+        self.nonlin = config.Nonlin()
+
+    def forward(self, x: Tensor) -> Tensor:
+        return self.proj(self.nonlin(self.fc(x)))
+
+
+class GatedMLP(torch.nn.Module):
+    def __init__(self, config: AnyConfig, layer_id: int, in_features: int = 0) -> None:
+        super().__init__()
+        in_features = config.n_embd if in_features == 0 else in_features
+        self.fc = config.Linear(in_features, config.intermediate_size * 2, bias=config.bias, init_method=config.init.fn("glu", layer_id))
+        self.proj = config.Linear(config.intermediate_size, config.n_embd, bias=config.bias, init_method=config.init.fn("out_proj", layer_id))
+        self.nonlin = config.Nonlin()
+
+    def forward(self, x: Tensor) -> Tensor:
+        x_fc_1, x_fc_2 = self.fc(x).chunk(2, dim=-1)
+        x = self.nonlin(x_fc_1) * x_fc_2
+        return self.proj(x)`
+      },
+
+      "prenorm-block-add": {
+        title: "公式 (1) 核心对比：TransformerPreNormBlock (+ x) vs. ARLoopBlock (剥离 + x)",
+        filepath: "loopedlm/modules/blocks.py · L10–26 & L65–90",
+        mappings: [
+          ["Eq.(1) 固定单位累加", "x = self.attn(self.norm_1(x)) + x"],
+          ["展开态 ∑ 1.0 · z_j", "单条状态流 x 永久承载全部历史增量"],
+          ["ARLoop 子层解耦", "ARLoopBlock 只算子层增量，不做 + x"]
+        ],
+        explanation: "对应图中的 (+) 残差加法节点与公式 (1)：在 TransformerPreNormBlock 中，每次子层计算后立刻 `+ x` 写回单条残差流（系数恒为 1.0）；而在下半段 ARLoopBlock 中，`+ x` 被彻底移除，从而允许外层用注意力权重 α_{i,j} 自由组合各深度特征。",
+        readableStartLine: 1,
+        readableHighlights: [3, 4, 9, 10],
+        readable: `# 标准 PreNorm (公式 1): 固定系数 1.0 写入单一流
+def prenorm_block(x, norm_1, attn, norm_2, mlp):
+    x = x + 1.0 * attn(norm_1(x))   # h_{2ℓ-1} = h_{2ℓ-2} + z_{2ℓ-1}
+    x = x + 1.0 * mlp(norm_2(x))    # h_{2ℓ}   = h_{2ℓ-1} + z_{2ℓ}
+    return x
+
+# ARLoopBlock: 剥离内置残差加法，仅负责子层局部变换
+def arloop_block_attn(h_routed, attn_norm, attn):
+    return attn(attn_norm(h_routed))  # 仅返回 z_j`,
+        repoStartLine: 10,
+        repoHighlights: [23, 24, 66, 85, 88],
+        repo: `class TransformerPreNormBlock(torch.nn.Module):
+    def __init__(self, config: AnyConfig, layer_id: int) -> None:
+        super().__init__()
+        self.norm_1 = config.Norm(config.n_embd, eps=config.norm_eps)
+        self.attn = CausalSelfAttention(config, layer_id=layer_id)
+        self.norm_2 = config.Norm(config.n_embd, eps=config.norm_eps)
+        self.mlp = config.MLP(config, layer_id=layer_id)
+
+    def forward(self, x: Tensor, freqs_cis: Tensor, mask: Optional[Tensor] = None, **kwargs) -> Tensor:
+        x = self.attn(self.norm_1(x), freqs_cis, mask, **kwargs) + x
+        x = self.mlp(self.norm_2(x)) + x
+        return x
+
+class ARLoopBlock(torch.nn.Module):
+    """Attention Residual block without built-in residual additions."""
+    def forward_attention(self, h: Tensor, freqs_cis: Tensor, mask: Optional[Tensor] = None, **kwargs) -> Tensor:
+        return self.attn(self.attn_norm(h), freqs_cis, mask, **kwargs)
+
+    def forward_mlp(self, h: Tensor) -> Tensor:
+        return self.mlp(self.mlp_norm(h))`
+      },
+
+      "std-gpt-forward": {
+        title: "标准非循环 Transformer 整网前向与输出头：y = LMHead ∘ F_{2L} ∘ … ∘ F_1(h_0)",
+        filepath: "loopedlm/models/gpt/gpt.py · L98–126",
+        mappings: [
+          ["h_0", "x = self.transformer.wte(input_ids)"],
+          ["F_1 … F_{2L}", "for block in self.transformer.h: (无外层循环)"],
+          ["最终归一化", "x = self.transformer.ln_f(x)"],
+          ["LMHead → y", "torch.matmul(x, self.transformer.wte.weight.T)"]
+        ],
+        explanation: "对应图 3.1a 顶部的 ln_f → LMHead 输出模块与整网复合映射：标准非循环 GPT 顺序穿过 L 个独立参数层一次，最后经 ln_f 与绑定的词表嵌入矩阵转置相乘得到词表预测分布 logits y。",
+        readableStartLine: 1,
+        readableHighlights: [2, 3, 4, 5, 6],
+        readable: `def standard_gpt_forward(input_ids, wte, distinct_layers_h, ln_f):
+    x = wte(input_ids)                     # h_0
+    for block in distinct_layers_h:        # L 个物理层各具独立权重，仅执行 1 遍
+        x = block(x)
+    x = ln_f(x)                            # 最终 RMSNorm
+    logits_y = x @ wte.weight.T            # Tied LMHead 投影输出 logits y
+    return logits_y`,
+        repoStartLine: 98,
+        repoHighlights: [98, 107, 110, 116, 123],
+        repo: `        x = self.transformer.wte(input_ids)  # token embeddings of shape (b, t, n_embd)
+        if self.emb_scale != 1:
+            x = x * self.emb_scale
+
+        for i, block in enumerate(self.transformer.h):
+            ve = self.value_embeds[str(i)](input_ids) if str(i) in self.value_embeds else None
+            if not self.gradient_checkpointing:
+                x = block(x, freqs_cis, attention_mask, ve=ve)
+            else:
+                x = self.config.checkpoint(block, x, freqs_cis, attention_mask, ve=ve)
+
+        x = self.transformer.ln_f(x)
+        if self.config.tie_embeddings:
+            logits = torch.matmul(x, self.transformer.wte.weight.T)
+        else:
+            logits = torch.matmul(x, self.lm_head.weight)`
+      },
+
+      "looped-prenorm-run": {
+        title: "循环 Transformer 外层循环：共享物理栈 S 重复执行 R 次 (PreNormLoop)",
+        filepath: "loopedlm/models/prenorm/prenorm.py · L105–154",
+        mappings: [
+          ["共享栈 S", "self.transformer.h (仅 L 层物理权重)"],
+          ["循环次数 R", "self.config.loop_count"],
+          ["S^{(R)} ∘ … ∘ S^{(1)}", "for loop_idx in range(self.config.loop_count):"]
+        ],
+        explanation: "对应图 3.1b 的共享物理层栈 S 与外层循环反馈弧：_run_loops 将同一个隐藏状态张量 x 连续送入 _run_block_stack 循环 loop_count 次，每次都复用 self.transformer.h 中的同一组参数。",
+        readableStartLine: 1,
+        readableHighlights: [3, 4, 5],
+        readable: `def run_prenorm_loops(input_embeds, shared_h, loop_count_R):
+    x = input_embeds                       # h_0
+    for loop_idx in range(loop_count_R):   # 外层循环 r = 0 .. R-1
+        for block in shared_h:             # 每次复用同一组 L 层物理参数 S
+            x = block(x)                   # 所有循环的增量全部原地累加进同一个 x
+    return x`,
+        repoStartLine: 148,
+        repoHighlights: [149, 150, 151, 152, 153],
+        repo: `    def _run_loops(self, input_ids, input_embeds, freqs_cis, attention_mask, past_key_values=None):
+        x = input_embeds
+        for loop_idx in range(self.config.loop_count):
+            x = self._run_block_stack(x, input_ids, freqs_cis, attention_mask,
+                                     loop_idx, past_key_values=past_key_values)
+        return x`
+      },
+
+      "looped-kv-cache": {
+        title: "循环架构推理关键细节：权重共享，但 KV-Cache 按展开步 step_idx 独立分槽",
+        filepath: "loopedlm/models/prenorm/prenorm.py · L114–128 & L252–257",
+        mappings: [
+          ["物理层下标 i", "0 .. L-1 (权重索引)"],
+          ["循环轮次 loop_idx", "0 .. R-1"],
+          ["独立 KV 缓存槽位", "step_idx = loop_idx * n_layer + i (共 L*R 个槽)"],
+          ["动态缓存容器", "ARLoopDynamicCache"]
+        ],
+        explanation: "对应图 3.1b 左下方的黄色提示框：很多读者精读循环 Transformer 时会疑惑自回归生成时 KV-Cache 怎么存。源码第 120 行给出了答案：虽然第 1 轮循环与第 2 轮循环共用同一层权重 i，但输入隐藏态不同，算出的 Key/Value 也不同，因此缓存槽位总数是 L * R（按 loop_idx * n_layer + i 唯一寻址）！",
+        readableStartLine: 1,
+        readableHighlights: [3, 6, 7],
+        readable: `# 推理期 KV-Cache 总槽位数 = R * L (等于展开后的有效层数，而非物理层数 L)
+kv_cache = ARLoopDynamicCache(core_step_range=(0, R * L), n_core=L)
+
+for loop_idx in range(R):
+    for layer_i, shared_block in enumerate(shared_h):
+        step_idx = loop_idx * L + layer_i   # 唯一展开深度槽位号: 0 .. R*L - 1
+        x = shared_block(x, past_key_values=kv_cache, step_idx=step_idx)`,
+        repoStartLine: 114,
+        repoHighlights: [117, 119, 120, 253, 255],
+        repo: `        for i, block in enumerate(self.transformer.h):
+            ve = self.value_embeds[str(i)](input_ids) if str(i) in self.value_embeds else None
+            block_kwargs = {"ve": ve}
+            if past_key_values is not None:
+                block_kwargs["past_key_values"] = past_key_values
+                block_kwargs["step_idx"] = torch.tensor(
+                    loop_idx * self.config.n_layer + i,
+                    dtype=torch.long,
+                    device=input_ids.device,
+                )
+            x = block(x, freqs_cis, attention_mask, **block_kwargs)
+        # ...
+    def create_cache(self, lookup_strategy: str = "full") -> ARLoopDynamicCache:
+        return ARLoopDynamicCache(
+            lookup_strategy=lookup_strategy,
+            core_step_range=(0, self._eval_loop_count() * self.config.n_layer),
+            n_core=self.config.n_layer,
+        )`
+      },
+
+      "arloop-config-dims": {
+        title: "有效深度与分块维度配置：2L 独立子层 → 2LR 等效子层 → 2LR/S 残差块",
+        filepath: "loopedlm/models/arloop/config.py · L14–78",
+        mappings: [
+          ["L (物理层数)", "self.n_layer"],
+          ["R (循环次数)", "self.loop_count"],
+          ["S (块大小，按子层计)", "self.attnres_block_size"],
+          ["2LR (总有效子层数)", "self.effective_sublayers"]
+        ],
+        explanation: "ARLoopConfig 对论文第 3 节的所有超参数做了严格校验：attnres_block_size (S) 在分块模式下必须为偶数，每块包含 S // 2 个物理层，且物理层数 n_layer 必须能被 S // 2 整除。",
+        readableStartLine: 1,
+        readableHighlights: [4, 5, 6],
+        readable: `L = config.n_layer              # 例: ARLoop-1.2B 为 24
+R = config.loop_count           # 例: ARLoop-1.2B 为 3
+S = config.attnres_block_size   # 例: ARLoop-1.2B 为 24 (12 个物理层为 1 块)
+effective_layers    = L * R         # 72 个有效层
+effective_sublayers = 2 * L * R     # 144 个有效子层 (每个拥有独立 q_i)
+blocks_per_loop     = (2 * L) // S  # 每轮循环固定生成 2 个残差块`,
+        repoStartLine: 14,
+        repoHighlights: [15, 16, 17, 18, 54, 62, 76, 77],
+        repo: `    attnres_backend: Literal["indexed", "fla"] = "indexed"
+    loop_count: int = 1
+    attnres_block_size: int = 2
+    attnres_sliding_window: bool = False
+    sw_blocks: Optional[int] = None
+    # ...
+            layers_per_attnres_block = self.attnres_block_size // 2
+            if self.n_layer % layers_per_attnres_block != 0:
+                raise ValueError("requires n_layer divisible by attnres_block_size // 2")
+
+        effective_depth = self.n_layer * self.loop_count
+    # ...
+    @property
+    def effective_sublayers(self) -> int:
+        return self.loop_count * self.n_layer * 2`
+      },
+
+      "attnres-naive-math": {
+        title: "公式 (2) & (3) 逐字符对应实现：Key RMSNorm → 深度 Softmax → 原始源凸组合",
+        filepath: "third_party/flash-linear-attention/fla/ops/attnres/naive.py · L59–80",
+        mappings: [
+          ["候选源序列 {b_j}", "v = stacked.float()  # [L_src, N, D]"],
+          ["Norm(b_j)", "k = F.rms_norm(v, (D,), rms_weight, rms_eps)"],
+          ["α_{i,j} (深度注意力权重)", "p = einsum(k, query, 'l ... d, d -> l ...').softmax(dim=0)"],
+          ["h_i = ∑ α_{i,j} b_j", "o = einsum(p, v, 'l ..., l ... d -> ... d')"]
+        ],
+        explanation: "对应图 3.1c 左半部的步骤 1–3 与公式 (2)(3)：先对每个候选源用 rms_weight 做 RMSNorm 得到打分键 k；再与当前子层的一维查询向量 query 做点积并在深度维 dim=0 上求 Softmax，得到每个 Token 独立的深度注意力分布 p；最后用 p 对未归一化的原始源 v 加权求和！",
+        readableStartLine: 1,
+        readableHighlights: [3, 4, 5, 6],
+        readable: `def attnres_math_step_by_step(query_i, candidate_sources, key_rms_weight, eps=1e-5):
+    v = torch.stack(candidate_sources, dim=0).float()           # [M, B, n, d]
+    k = F.rms_norm(v, (v.shape[-1],), key_rms_weight.float(), eps)  # 1. Key 归一化
+    logits = torch.einsum("mbnd,d->mbn", k, query_i.float())    # 2. q_i^T Norm(b_j)
+    alpha  = logits.softmax(dim=0)                              # 2. 深度维 Softmax
+    h_i    = torch.einsum("mbn,mbnd->bnd", alpha, v)            # 3. 原始 Value 加权和
+    return h_i.to(candidate_sources[0].dtype)`,
+        repoStartLine: 59,
+        repoHighlights: [63, 66, 67, 68, 69],
+        repo: `    output_shape = residuals[0].shape
+    D = output_shape[-1]
+    stacked = torch.stack(tuple(residual.view(-1, D) for residual in residuals), dim=0)
+
+    # all math runs in fp32 end-to-end; final downcast happens once before returning.
+    v = stacked.float()
+    k = F.rms_norm(v, (D,), rms_weight.flatten().float(), rms_eps)
+    p = (einsum(k, query.flatten().float() * scale, "l ... d, d -> l ...")).softmax(dim=0)
+    o = einsum(p, v, "l ..., l ... d -> ... d")
+    o = o.view(output_shape)`
+      },
+
+      "attnres-fused-sublayer-norm": {
+        title: "AttnRes 路由与子层前置 RMSNorm 融合：_route_normed_values",
+        filepath: "loopedlm/models/arloop/fla_softmax.py · L104–118 & L162–176",
+        mappings: [
+          ["q_i (当前有效子层查询)", "self.attnres_queries[sublayer_idx]"],
+          ["Key 归一化权重", "self.attnres_norms[sublayer_idx].weight"],
+          ["融合的子层输入 Norm", "output_norm = block.mlp_norm if sublayer_idx % 2 else block.attn_norm"]
+        ],
+        explanation: "对应图 3.1c 步骤 4 以及 Figure 2(a) 中的每一个 AttnRes 绿框：按公式 (2) 聚合出 h_i 后，下一步原本要立刻执行 Norm(h_i) 送入 Self-Attn 或 FFN。官方代码直接把 block.attn_norm / block.mlp_norm 的权重作为 output_rms_weight 传给 fused_attnres 算子一次性算完，省掉了一次完整的激活张量显存读写！",
+        readableStartLine: 1,
+        readableHighlights: [3, 6, 7, 8],
+        readable: `def route_and_fuse_sublayer_norm(self, sublayer_idx, block, values):
+    # 偶数 sublayer_idx 为 Self-Attn，奇数 sublayer_idx 为 FFN
+    sublayer_in_norm = block.mlp_norm if (sublayer_idx % 2 == 1) else block.attn_norm
+    return fused_attnres(
+        query=self.attnres_queries[sublayer_idx],         # 独立查询 q_i
+        residuals=values,                                 # 候选残差块集合 B 或 B_W
+        rms_weight=self.attnres_norms[sublayer_idx].weight,
+        output_rms_weight=sublayer_in_norm.weight,        # 直接在寄存器内融合子层 PreNorm！
+    )`,
+        repoStartLine: 104,
+        repoHighlights: [109, 110, 111, 112, 171, 172, 173],
+        repo: `    def _route_normed_values(
+        self, sublayer_idx: int, output_norm: torch.nn.Module, values: Sequence[torch.Tensor],
+    ) -> torch.Tensor:
+        self._validate_fla_values(values)
+        return _load_fla_attnres()(
+            query=self.attnres_queries[sublayer_idx],
+            residuals=values,
+            rms_weight=self.attnres_norms[sublayer_idx].weight,
+            output_rms_weight=output_norm.weight,
+            rms_eps=self.attnres_norms[sublayer_idx].eps,
+            scale=1.0,
+            return_weights=False,
+            checkpoint_level=self.fla_checkpoint_level,
+        )
+    # ...
+    def _route_and_update(self, sublayer_idx, input_ids, freqs_cis, attention_mask, past_key_values, *values):
+        block = self.transformer.h[(sublayer_idx // 2) % self.config.n_layer]
+        output_norm = block.mlp_norm if sublayer_idx % 2 else block.attn_norm
+        hidden = self._route_normed_values(sublayer_idx, output_norm, values)
+        return self._sublayer_update(sublayer_idx, hidden, input_ids, freqs_cis, attention_mask, past_key_values)`
+      },
+
+      "block-partial-accum": {
+        title: "块内线性累加与橙框 Current Partial Block 维护",
+        filepath: "loopedlm/models/arloop/fla_softmax.py · L206–217 & base.py · L99–106",
+        mappings: [
+          ["已完成块列表", "blocks: list[torch.Tensor]"],
+          ["橙框当前部分和", "partial_block: Optional[torch.Tensor]"],
+          ["候选源动态拼接", "tuple([*blocks, partial_block])"],
+          ["块内加法累加", "partial_block = update if partial_block is None else partial_block + update"]
+        ],
+        explanation: "对应 Figure 2(a) 左侧托盘中的橙框 z₁ / z₃（Current partial block）：只要当前残差块还没凑满 S 个子层，每个子层算出的 update 就直接通过加法累加到 partial_block 上，并在下一个子层路由时通过 [*blocks, partial_block] 作为最后一个候选源暴露给 AttnRes。",
+        readableStartLine: 1,
+        readableHighlights: [3, 7, 10],
+        readable: `# 1. 构造当前子层可见的候选残差源托盘 (例如 Fig.2a 中的 [b_0, b_1, z_3])
+def build_source_tray(blocks, partial_block):
+    return (*blocks, partial_block) if partial_block is not None else tuple(blocks)
+
+# 2. 当前子层计算完成后，将增量 update 累加进橙框 partial_block
+sources = build_source_tray(blocks, partial_block)
+update  = route_and_run_sublayer(sublayer_idx, sources)
+if is_attn_sublayer:
+    partial_block = maybe_close_previous_block(blocks, partial_block, effective_layer_idx)
+partial_block = update if partial_block is None else (partial_block + update)`,
+        repoStartLine: 99,
+        repoHighlights: [103, 105, 207, 214, 215],
+        repo: `    # loopedlm/models/arloop/base.py
+    @staticmethod
+    def _attn_res_values(blocks: list[torch.Tensor], partial_block: Optional[torch.Tensor]):
+        if partial_block is None:
+            return tuple(blocks)
+        return tuple([*blocks, partial_block])
+
+    # loopedlm/models/arloop/fla_softmax.py (lines 207-217)
+                for is_mlp in (False, True):
+                    values = self._select_values(blocks, partial_block)
+                    args = (sublayer_idx, input_ids, freqs_cis, attention_mask, past_key_values, *values)
+                    update = self._route_and_update(*args)
+                    if not is_mlp:
+                        partial_block = self._maybe_close_block(blocks, partial_block, effective_layer_idx)
+                    partial_block = update if partial_block is None else partial_block + update
+                    sublayer_idx += 1`
+      },
+
+      "block-close-fn": {
+        title: "公式 (4) 关块封存：Close the block b_k (_maybe_close_block)",
+        filepath: "loopedlm/models/arloop/base.py · L107–119",
+        mappings: [
+          ["每块物理层数 S/2", "layers_per_attnres_block = self.config.attnres_block_size // 2"],
+          ["块边界判定", "effective_layer_idx > 0 and effective_layer_idx % (S // 2) == 0"],
+          ["封存完整块 b_k", "blocks.append(partial_block); return None"]
+        ],
+        explanation: "对应 Figure 2(a) 右侧的『Residual block b₁ = z₁ + z₂ (Close the block b₁)』与『b₂ = z₃ + z₄』：每走完 S // 2 个有效 Transformer 层（即 S 个连续子层），_maybe_close_block 将累加完毕的 partial_block 正式 append 进已完成列表 blocks，并返回 None 让新块从零开始累加。",
+        readableStartLine: 1,
+        readableHighlights: [3, 4, 5, 6],
+        readable: `def maybe_close_block(blocks, partial_block, effective_layer_idx, S):
+    layers_per_block = S // 2   # Fig.2a 中 S=2 => 每 1 个完整层封存 1 次块
+    if effective_layer_idx > 0 and (effective_layer_idx % layers_per_block == 0):
+        if partial_block is not None:
+            blocks.append(partial_block)   # Close the block b_k = ∑ z_j (公式 4)
+        return None                        # 清空累加器，新子层 update 开启下一个块
+    return partial_block`,
+        repoStartLine: 107,
+        repoHighlights: [113, 114, 115, 116, 117],
+        repo: `    def _maybe_close_block(
+        self,
+        blocks: list[torch.Tensor],
+        partial_block: Optional[torch.Tensor],
+        effective_layer_idx: int,
+    ) -> Optional[torch.Tensor]:
+        layers_per_attnres_block = self.config.attnres_block_size // 2
+        if effective_layer_idx > 0 and effective_layer_idx % layers_per_attnres_block == 0:
+            if partial_block is not None:
+                blocks.append(partial_block)
+            return None
+        return partial_block`
+      },
+
+      "arloop-unshared-queries": {
+        title: "3.2 架构精髓：共享物理层 h (L 层) vs. 按展开深度独立的查询向量 q_i (2LR 个)",
+        filepath: "loopedlm/models/arloop/base.py · L37–53 & L86–91",
+        mappings: [
+          ["共享层权重 θ_A, θ_F", "self.transformer.h (长度 n_layer = L)"],
+          ["不共享深度查询 q_1..q_{2LR}", "self.attnres_queries: Parameter([2LR, d])"],
+          ["不共享 Key RMSNorm", "self.attnres_norms: ModuleList(长度 2LR)"],
+          ["零初始化策略", "torch.nn.init.zeros_(self.attnres_queries)"]
+        ],
+        explanation: "对应 Figure 2(a) 中 Loop 1 使用 (q₁, q₂) 而 Loop 2 切换为 (q₃, q₄) 的关键设计：self.transformer.h 只有 L 层，跨循环完全复用；但 self.attnres_queries 拥有 effective_sublayers = 2LR 行独立参数！因此处于第 2 轮、第 3 轮循环的同一个物理层可以学习与第 1 轮截然不同的深度注意力分布。",
+        readableStartLine: 1,
+        readableHighlights: [2, 4, 5, 7],
+        readable: `# 共享骨干 (仅 L 层) vs 独立深度路由参数 (2*L*R 套)
+self.h = nn.ModuleList([ARLoopBlock(config, i) for i in range(L)])
+
+self.attnres_queries = nn.Parameter(torch.zeros(2 * L * R, d))  # q_1 .. q_{2LR} 各自独立！
+self.attnres_norms   = nn.ModuleList([RMSNorm(d) for _ in range(2 * L * R)])
+
+# 零初始化: 训练第 0 步时 q_i = 0 => Softmax 均匀平均所有可用块，训练起步极其平稳`,
+        repoStartLine: 37,
+        repoHighlights: [37, 47, 48, 49, 51, 89, 90],
+        repo: `                h=torch.nn.ModuleList(config.Block(config, layer_id=i) for i in range(config.n_layer)),
+                ln_f=config.Norm(config.n_embd, eps=config.norm_eps),
+            )
+        )
+        # ...
+        self.attnres_queries = torch.nn.Parameter(torch.zeros(config.effective_sublayers, config.n_embd))
+        self.attnres_norms = torch.nn.ModuleList(
+            config.Norm(config.n_embd, eps=config.norm_eps) for _ in range(config.effective_sublayers)
+        )
+        self.final_attnres_query = torch.nn.Parameter(torch.zeros(config.n_embd))
+        self.final_attnres_norm = config.Norm(config.n_embd, eps=config.norm_eps)
+        # ...
+        torch.nn.init.zeros_(self.attnres_queries)
+        torch.nn.init.zeros_(self.final_attnres_query)`
+      },
+
+      "arloop-loop-step": {
+        title: "Figure 2(a) 子层跨循环复用调度：_sublayer_update 与 _run_loops",
+        filepath: "loopedlm/models/arloop/fla_softmax.py · L131–160 & L198–227",
+        mappings: [
+          ["展开子层号 i", "sublayer_idx (0 .. 2LR - 1)"],
+          ["取模映射回共享物理层", "layer_idx = (sublayer_idx // 2) % n_layer"],
+          ["当前循环轮次 r", "loop_idx = (sublayer_idx // 2) // n_layer"],
+          ["展开步独立 KV 槽位", "step_idx = loop_idx * n_layer + layer_idx"]
+        ],
+        explanation: "对应 Figure 2(a) 中央的 Self-Attn(θ_A) 与 FFN(θ_F) 执行流：第 140–145 行展示了展开子层号 sublayer_idx 如何通过整除与取模映射回物理层 self.transformer.h[layer_idx]（实现 θ_A, θ_F 跨循环复用），同时按奇偶分发给 block.attn 或 block.mlp。",
+        readableStartLine: 1,
+        readableHighlights: [2, 3, 4, 5, 6, 8],
+        readable: `def execute_shared_sublayer(self, sublayer_idx, routed_hidden, input_ids, freqs_cis, kv_cache):
+    eff_layer_idx = sublayer_idx // 2
+    loop_idx      = eff_layer_idx // self.config.n_layer   # 当前处于第几轮循环 (0 .. R-1)
+    layer_idx     = eff_layer_idx %  self.config.n_layer   # 取模复用共享物理层 (0 .. L-1)
+    shared_block  = self.transformer.h[layer_idx]
+
+    if sublayer_idx % 2 == 1:
+        return shared_block.mlp(routed_hidden)             # 奇数步执行共享 FFN (θ_F)
+    return shared_block.attn(routed_hidden, freqs_cis,     # 偶数步执行共享 Self-Attn (θ_A)
+                             step_idx=loop_idx * self.config.n_layer + layer_idx,
+                             past_key_values=kv_cache)`,
+        repoStartLine: 131,
+        repoHighlights: [140, 141, 142, 143, 144, 145, 156, 160],
+        repo: `    def _sublayer_update(
+        self, sublayer_idx: int, hidden: torch.Tensor, input_ids: torch.Tensor,
+        freqs_cis: torch.Tensor, attention_mask: Optional[torch.Tensor],
+        past_key_values: Optional[ARLoopDynamicCache],
+    ) -> torch.Tensor:
+        effective_layer_idx = sublayer_idx // 2
+        loop_idx = effective_layer_idx // self.config.n_layer
+        layer_idx = effective_layer_idx % self.config.n_layer
+        block = self.transformer.h[layer_idx]
+        if sublayer_idx % 2:
+            return block.mlp(hidden)
+
+        ve = self.value_embeds[str(layer_idx)](input_ids) if str(layer_idx) in self.value_embeds else None
+        block_kwargs: dict[str, Any] = {"ve": ve}
+        if past_key_values is not None:
+            block_kwargs["past_key_values"] = past_key_values
+            block_kwargs["step_idx"] = torch.tensor(
+                loop_idx * self.config.n_layer + layer_idx, dtype=torch.long, device=input_ids.device,
+            )
+        return block.attn(hidden, freqs_cis, attention_mask, **block_kwargs)`
+      },
+
+      "arloop-final-head": {
+        title: "Figure 2(a) 顶部收尾链路：Final AttnRes (q_final) → ln_f → LMHead → y",
+        filepath: "loopedlm/models/arloop/fla_softmax.py · L119–130 & base.py · L167–197",
+        mappings: [
+          ["最终深度查询 q_final", "self.final_attnres_query: [d]"],
+          ["最终聚合输出", "recurrent_state = self._final_attn_res(blocks, partial_block)"],
+          ["输出层归一化", "x = self.transformer.ln_f(recurrent_state)"],
+          ["词表投影 logits y", "self._compute_logits(x)"]
+        ],
+        explanation: "对应 Figure 2(a) 顶部增强框（原文 Appendix A.1 说明）：当全部 R 轮循环的最后一个 FFN 子层跑完后，并不是直接取最后一个 partial_block 送入 LMHead，而是用一组专门的 final_attnres_query 再做一次深度注意力汇聚，然后通过 ln_f 与 LMHead 输出预测 logits y！",
+        readableStartLine: 1,
+        readableHighlights: [3, 4, 5, 6],
+        readable: `# 所有 R 轮循环跑完后 (例如 Fig.2a 跑完 Loop 2 得到 [b_0, b_1, b_2]):
+final_sources   = select_values(blocks, partial_block)     # 全历史 B 或滑动窗口 B_W
+recurrent_state = attnres_route(
+    query=self.final_attnres_query,                        # 独立最终查询向量 q_final
+    norm=self.final_attnres_norm,
+    values=final_sources,
+)
+logits_y = lm_head(ln_f(recurrent_state))                  # 最终输出词表概率 logits`,
+        repoStartLine: 119,
+        repoHighlights: [124, 125, 126, 127, 184, 196],
+        repo: `    # loopedlm/models/arloop/fla_softmax.py
+    def _final_attn_res(self, blocks: list[torch.Tensor], partial_block: Optional[torch.Tensor]) -> torch.Tensor:
+        values = self._select_values(blocks, partial_block)
+        return self._attn_res_from_values(
+            self.final_attnres_query,
+            self.final_attnres_norm,
+            *values,
+        )
+
+    # loopedlm/models/arloop/base.py (forward, lines 184-197)
+        x = self.transformer.ln_f(recurrent_state)
+        if labels is not None:
+            loss, outputs = self._ce_loss_from_hidden(x, labels)
+        else:
+            outputs = self._compute_logits(x)`
+      },
+
+      "sliding-window-select": {
+        title: "Figure 2(c) 滑动窗口深度注意力：B_W = {b₀, b_{max(1, m-W+1)}, …, b_m}",
+        filepath: "loopedlm/models/arloop/fla_softmax.py · L78–93 & vllm/largescale_arloop.py · L409–422",
+        mappings: [
+          ["全历史集合 B (Fig.2b)", "values = self._attn_res_values(blocks, partial_block)"],
+          ["窗口块数 W", "recent_count = self.config.sw_blocks (默认 3)"],
+          ["永久锚点 b₀", "values[0] (词嵌入源永远直连)"],
+          ["最近 W 个块", "*values[-recent_count:]"]
+        ],
+        explanation: "对应论文 Figure 2(b) 与 2(c) 的核心切换逻辑：当关闭滑动窗口（或当前总块数尚未超过 W + 1）时返回完整元组 values；一旦块数超过窗口容量，精确保留第 0 号词嵌入 values[0] (b₀) 并切片拼接最近 W 个块 *values[-recent_count:]，将中间冗余旧块（如 b₁, b₂）直接排除在 HBM 读取之外。",
+        readableStartLine: 1,
+        readableHighlights: [3, 4, 7, 9],
+        readable: `def select_values_sliding_window(blocks, partial_block, sliding_window=True, W=3):
+    values = (*blocks, partial_block) if partial_block is not None else tuple(blocks)
+    if not sliding_window:
+        return values                      # Fig. 2(b): Full-history B = {b_0, ..., b_m}
+
+    if len(values) <= W + 1:
+        return values                      # 浅层总源数 <= W + 1 时等价于全保留
+    # Fig. 2(c): B_W = {b_0, b_{m-W+1}, ..., b_m} (例如 m=5, W=3 -> {b_0, b_3, b_4, b_5})
+    return (values[0], *values[-W:])`,
+        repoStartLine: 78,
+        repoHighlights: [83, 84, 85, 86, 90, 91, 92],
+        repo: `    def _select_values(
+        self,
+        blocks: list[torch.Tensor],
+        partial_block: Optional[torch.Tensor],
+    ) -> tuple[torch.Tensor, ...]:
+        values = self._attn_res_values(blocks, partial_block)
+        if not self.config.attnres_sliding_window:
+            return values
+        recent_count = self.config.sw_blocks
+        if recent_count is None:
+            layers_per_block = self.config.attnres_block_size // 2
+            recent_count = self.config.n_layer // layers_per_block + 1
+        if len(values) <= recent_count + 1:
+            return values
+        return (values[0], *values[-recent_count:])`
+      },
+
+      "triton-online-softmax": {
+        title: "Figure 2(b)(c) 路由器底层加速：Triton 寄存器 Online-Softmax 融合内核",
+        filepath: "third_party/flash-linear-attention/fla/ops/attnres/fused.py · L64–121",
+        mappings: [
+          ["预乘 q_i ⊙ γ_key", "b_qw = tl.load(q) * tl.load(w)"],
+          ["流式打分 q_i^T Norm(b_j)", "b_logit = tl.sum(b_v * b_qw) * b_rstd"],
+          ["Online Softmax 累加", "b_o = b_o * b_r + tl.sum(b_p[:, None] * b_v)"],
+          ["寄存器内融合输出 Norm", "if HAS_ONORM: b_o = b_o * b_o_rstd * b_ow"]
+        ],
+        explanation: "对应 Figure 2(b)(c) 上方的 AttnRes 大框底层实现：不生成任何 [L_src, B, n, d] 拼接中间张量，直接用指针表逐块流式读入寄存器，用单遍 Online Softmax 同步算出分母与加权和，并在写回显存前融合完成下一个子层的输入 RMSNorm。",
+        readableStartLine: 1,
+        readableHighlights: [2, 6, 7, 10, 11, 15],
+        readable: `qw = q_i * key_rms_weight                      # 结合律预乘，跨所有候选块复用
+m_max, exp_sum, weighted_acc = -inf, 0.0, zeros(D)
+
+for b_j in selected_pointers_B_W:              # 滑动窗口下最多仅循环 W+1=4 个源指针！
+    rstd  = rsqrt(mean(b_j * b_j) + eps)
+    logit = dot(b_j, qw) * rstd                # q_i^T RMSNorm(b_j)
+    m_new = max(m_max, logit)                  # Online Softmax 动态重缩放最大值
+    rescale = exp(m_max - m_new)
+    p_j     = exp(logit - m_new)
+    exp_sum      = exp_sum * rescale + p_j
+    weighted_acc = weighted_acc * rescale + p_j * b_j
+    m_max        = m_new
+
+h_i = weighted_acc / exp_sum                   # h_i = ∑ α_{i,j} b_j
+return rms_norm(h_i, sublayer_in_norm_weight)  # 融合输出给 Self-Attn 或 FFN`,
+        repoStartLine: 64,
+        repoHighlights: [65, 90, 91, 94, 98, 100, 111, 117, 119],
+        repo: `    # [BD] q * w, reused across all residual-source tiles
+    b_qw = tl.load(q + o_d, mask=m_d, other=0.).to(tl.float32) * tl.load(w + o_d, mask=m_d, other=0.).to(tl.float32)
+
+    b_m = tl.full([], float('-inf'), dtype=tl.float32)
+    b_acc = tl.zeros([], dtype=tl.float32)
+    b_o = tl.zeros([BD], dtype=tl.float32)
+    for i_l in range(tl.cdiv(L, BL)):
+        # ... load [BL, BD] tile b_v from pointer table res ...
+        b_rstd = tl.rsqrt(tl.sum(b_v * b_v, axis=1) / D + eps)
+        b_logit = tl.sum(b_v * b_qw[None, :], axis=1) * b_rstd
+        b_s = tl.where(m_l, b_logit * scale, float('-inf'))
+
+        b_m, b_mp = tl.maximum(b_m, tl.max(b_s, axis=0)), b_m
+        b_r = exp(b_mp - b_m)
+        b_p = exp(b_s - b_m)
+        b_acc = b_acc * b_r + tl.sum(b_p, axis=0)
+        b_o = b_o * b_r + tl.sum(b_p[:, None] * b_v, axis=0)
+    # ...
+    b_o = b_o / b_acc
+    if HAS_ONORM:
+        b_o_rstd = tl.rsqrt(tl.sum(tl.where(m_d, b_o * b_o, 0.0), axis=0) / D + eps)
+        b_ow = tl.load(ow + o_d, mask=m_d, other=0.).to(tl.float32)
+        b_o = b_o * b_o_rstd * b_ow`
+      }
+    };
+
+    // =========================================================================
+    // 2. SYNTAX HIGHLIGHTER & LINE RENDERER
+    // =========================================================================
+    const PY_KEYWORDS = new Set([
+      "def", "class", "return", "if", "else", "elif", "for", "in", "not", "and", "or",
+      "None", "True", "False", "import", "from", "raise", "Optional", "Literal", "super", "with"
+    ]);
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightPythonLine(rawLine) {
+      let commentPart = "";
+      let codePart = rawLine;
+      let inSingle = false, inDouble = false;
+      for (let i = 0; i < rawLine.length; i++) {
+        const ch = rawLine[i];
+        if (ch === "'" && !inDouble && rawLine[i - 1] !== "\\") inSingle = !inSingle;
+        else if (ch === '"' && !inSingle && rawLine[i - 1] !== "\\") inDouble = !inDouble;
+        else if (ch === "#" && !inSingle && !inDouble) {
+          codePart = rawLine.slice(0, i);
+          commentPart = rawLine.slice(i);
+          break;
+        }
+      }
+
+      const tokenRegex = /("""[\s\S]*?"""|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[A-Za-z_]\w*|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b)/g;
+      let result = "";
+      let lastIdx = 0;
+      let match;
+      while ((match = tokenRegex.exec(codePart)) !== null) {
+        result += escapeHtml(codePart.slice(lastIdx, match.index));
+        const tok = match[0];
+        const nextChar = codePart[match.index + tok.length];
+        if (tok.startsWith('"') || tok.startsWith("'")) {
+          result += `<span class="tok-str">${escapeHtml(tok)}</span>`;
+        } else if (tok.startsWith("@")) {
+          result += `<span class="tok-dec">${escapeHtml(tok)}</span>`;
+        } else if (/^\d/.test(tok)) {
+          result += `<span class="tok-num">${escapeHtml(tok)}</span>`;
+        } else if (PY_KEYWORDS.has(tok)) {
+          result += `<span class="tok-kw">${escapeHtml(tok)}</span>`;
+        } else if (nextChar === "(") {
+          result += `<span class="tok-fn">${escapeHtml(tok)}</span>`;
+        } else {
+          result += escapeHtml(tok);
+        }
+        lastIdx = match.index + tok.length;
+      }
+      result += escapeHtml(codePart.slice(lastIdx));
+      if (commentPart) {
+        result += `<span class="tok-cm">${escapeHtml(commentPart)}</span>`;
+      }
+      return result || " ";
+    }
+
+    function renderCodeBlock(codeText, startLine, highlightLines) {
+      const hlSet = new Set(highlightLines || []);
+      return codeText.split("\n").map((line, idx) => {
+        const lineNo = startLine + idx;
+        const isHl = hlSet.has(lineNo) ? " hl" : "";
+        return `<div class="code-line${isHl}"><span class="ln">${lineNo}</span><span class="lc">${highlightPythonLine(line)}</span></div>`;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 3. CLICK-TO-CODE CONTROLLER (WITH EXACT NODE HIGHLIGHT & AUTO-SCROLL!)
+    // =========================================================================
+    let activeCodeId = "embed-wte";
+    let activeNodeId = "std-node-embed";
+    let activeNodeLabel = "词嵌入 h₀ = wte(x)";
+    let activeTab = "readable";
+
+    function selectModuleCode(codeId, opts = {}) {
+      const entry = CODE_ENTRIES[codeId];
+      if (!entry) return;
+      activeCodeId = codeId;
+      if (opts.nodeId) activeNodeId = opts.nodeId;
+      if (opts.label) activeNodeLabel = opts.label;
+
+      document.getElementById("active-node-banner").textContent = `当前选中模块：${activeNodeLabel}`;
+      document.getElementById("active-code-key").textContent = codeId;
+
+      const titleEl = document.getElementById("code-title");
+      const pathEl = document.getElementById("code-filepath");
+      const mapEl = document.getElementById("code-mapping");
+      const readableBody = document.getElementById("code-readable-body");
+      const repoBody = document.getElementById("code-repo-body");
+      const expEl = document.getElementById("code-explanation");
+      const inspector = document.getElementById("desktop-code-inspector");
+
+      titleEl.textContent = opts.customTitle || entry.title;
+      pathEl.textContent = entry.filepath;
+      mapEl.innerHTML = entry.mappings
+        .map(([sym, codeVar]) => `<span class="map-pair"><b>${escapeHtml(sym)}</b> → <span>${escapeHtml(codeVar)}</span></span>`)
+        .join("");
+
+      readableBody.innerHTML = renderCodeBlock(entry.readable, entry.readableStartLine, entry.readableHighlights);
+      repoBody.innerHTML = renderCodeBlock(entry.repo, entry.repoStartLine, entry.repoHighlights);
+      expEl.textContent = opts.customExplanation || entry.explanation;
+
+      // Sync Mobile Dialog
+      document.getElementById("mobile-code-title").textContent = titleEl.textContent;
+      document.getElementById("mobile-code-filepath").textContent = entry.filepath;
+      document.getElementById("mobile-code-body").innerHTML =
+        activeTab === "readable" ? readableBody.innerHTML : repoBody.innerHTML;
+      document.getElementById("mobile-code-explanation").textContent = expEl.textContent;
+
+      // Highlight ONLY the exact clicked node / chip / formula card
+      document.querySelectorAll(".svg-node").forEach(el => {
+        el.classList.toggle("is-selected", el.dataset.nodeId === activeNodeId);
+      });
+      document.querySelectorAll(".mod-chip").forEach(el => {
+        el.classList.toggle("is-selected", el.dataset.nodeId === activeNodeId || (el.dataset.codeId === codeId && !opts.nodeId));
+      });
+      document.querySelectorAll(".formula-panel").forEach(el => {
+        el.classList.toggle("is-active", el.dataset.nodeId === activeNodeId);
+      });
+
+      // Flash right-hand code panel & scroll highlighted code line into center view
+      inspector.classList.remove("flash-update");
+      void inspector.offsetWidth;
+      inspector.classList.add("flash-update");
+
+      const visiblePanel = document.getElementById(activeTab === "readable" ? "panel-readable" : "panel-repo");
+      if (visiblePanel) {
+        const firstHl = visiblePanel.querySelector(".code-line.hl");
+        if (firstHl) {
+          const panelRect = visiblePanel.getBoundingClientRect();
+          const lineRect = firstHl.getBoundingClientRect();
+          const targetScroll = visiblePanel.scrollTop + (lineRect.top - panelRect.top) - (panelRect.height * 0.28);
+          visiblePanel.scrollTo({ top: Math.max(0, targetScroll), behavior: "smooth" });
+        } else {
+          visiblePanel.scrollTop = 0;
+        }
+      }
+
+      // On narrow phone screens (<= 720px), open dialog when user clicks a diagram node or formula
+      if (opts.userInitiated && window.innerWidth <= 720) {
+        const dlg = document.getElementById("mobile-code-dialog");
+        if (dlg && !dlg.open) dlg.showModal();
+      }
+    }
+
+    // Event delegation on document so dynamic SVG re-renders NEVER lose click bindings!
+    document.addEventListener("click", (e) => {
+      const trigger = e.target.closest("[data-code-id]");
+      if (!trigger) return;
+      selectModuleCode(trigger.dataset.codeId, {
+        nodeId: trigger.dataset.nodeId || "",
+        label: trigger.dataset.label || trigger.textContent.trim().slice(0, 36),
+        userInitiated: true
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const trigger = e.target.closest(".formula-panel[data-code-id], .svg-node[data-code-id]");
+      if (!trigger) return;
+      e.preventDefault();
+      selectModuleCode(trigger.dataset.codeId, {
+        nodeId: trigger.dataset.nodeId || "",
+        label: trigger.dataset.label || "公式与模块",
+        userInitiated: true
+      });
+    });
+
+    // Tabs in Right Code Inspector
+    const tabReadable = document.getElementById("tab-readable");
+    const tabRepo = document.getElementById("tab-repo");
+    const panelReadable = document.getElementById("panel-readable");
+    const panelRepo = document.getElementById("panel-repo");
+
+    function activateCodeTab(which) {
+      activeTab = which;
+      const isReadable = which === "readable";
+      tabReadable.setAttribute("aria-selected", String(isReadable));
+      tabRepo.setAttribute("aria-selected", String(!isReadable));
+      if (isReadable) {
+        panelReadable.removeAttribute("hidden");
+        panelReadable.setAttribute("tabindex", "0");
+        panelRepo.setAttribute("hidden", "until-found");
+        panelRepo.removeAttribute("tabindex");
+      } else {
+        panelRepo.removeAttribute("hidden");
+        panelRepo.setAttribute("tabindex", "0");
+        panelReadable.setAttribute("hidden", "until-found");
+        panelReadable.removeAttribute("tabindex");
+      }
+      selectModuleCode(activeCodeId, { nodeId: activeNodeId, label: activeNodeLabel });
+    }
+
+    tabReadable.addEventListener("click", () => activateCodeTab("readable"));
+    tabRepo.addEventListener("click", () => activateCodeTab("repo"));
+    panelReadable.addEventListener("beforematch", () => activateCodeTab("readable"));
+    panelRepo.addEventListener("beforematch", () => activateCodeTab("repo"));
+
+    document.querySelector(".code-tablist").addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const next = activeTab === "readable" ? "repo" : "readable";
+        activateCodeTab(next);
+        (next === "readable" ? tabReadable : tabRepo).focus();
+      }
+    });
+
+    // Copy code button
+    document.getElementById("copy-code-btn").addEventListener("click", async () => {
+      const entry = CODE_ENTRIES[activeCodeId];
+      if (!entry) return;
+      const raw = activeTab === "readable" ? entry.readable : entry.repo;
+      try {
+        await navigator.clipboard.writeText(raw);
+        const btn = document.getElementById("copy-code-btn");
+        btn.textContent = "已复制 ✓";
+        setTimeout(() => { btn.textContent = "复制代码"; }, 1400);
+      } catch {}
+    });
+
+    document.getElementById("open-mobile-code").addEventListener("click", () => {
+      const dlg = document.getElementById("mobile-code-dialog");
+      if (dlg && !dlg.open) dlg.showModal();
+    });
+
+    // =========================================================================
+    // 4. DIAGRAM 3.1c BLOCK SCALE SWITCHER
+    // =========================================================================
+    const BLK_SCALES = {
+      "140m": { L: 6, S: 6, layersPerBlk: 3, subPerLoop: 12, ratio: 6 },
+      "370m": { L: 12, S: 12, layersPerBlk: 6, subPerLoop: 24, ratio: 12 },
+      "0p6b": { L: 18, S: 18, layersPerBlk: 9, subPerLoop: 36, ratio: 18 },
+      "1p2b": { L: 24, S: 24, layersPerBlk: 12, subPerLoop: 48, ratio: 24 }
+    };
+    document.querySelectorAll('input[name="blk-scale"]').forEach(radio => {
+      radio.addEventListener("change", (e) => {
+        const s = BLK_SCALES[e.target.value] || BLK_SCALES["140m"];
+        document.getElementById("blk-scale-line1").textContent =
+          `${e.target.value.toUpperCase()} 配置: S = ${s.S} 个子层 (${s.layersPerBlk} 个物理层) 累加为 1 块`;
+        document.getElementById("blk-scale-line2").textContent =
+          `每次循环 (${s.subPerLoop} 子层) 仅封存 2 个块 → 存储源数量压缩 ${s.ratio} 倍！`;
+        selectModuleCode("arloop-config-dims", {
+          nodeId: "ar-node-close",
+          label: `${e.target.value.toUpperCase()} 分块规格 (L=${s.L}, S=${s.S})`
+        });
+      });
+    });
+
+    // =========================================================================
+    // 5. PAPER FIGURE 2(a) STEP-BY-STEP TRACE CONTROLLER
+    // =========================================================================
+    const FIG2A_TRACE = [
+      { nodeId: "f2a-b0-1", codeId: "embed-wte", label: "Step 1/9 · 初始词嵌入源 [b₀ = h₀]" },
+      { nodeId: "f2a-ar1", codeId: "attnres-fused-sublayer-norm", label: "Step 2/9 · Loop 1 AttnRes (q₁ + 融合 attn_norm)" },
+      { nodeId: "f2a-sa1", codeId: "arloop-loop-step", label: "Step 3/9 · Loop 1 Self-Attn (θ_A) → 产出 z₁" },
+      { nodeId: "f2a-ar2", codeId: "block-partial-accum", label: "Step 4/9 · Loop 1 AttnRes (q₂) 读取 [b₀, partial=z₁]" },
+      { nodeId: "f2a-close1", codeId: "block-close-fn", label: "Step 5/9 · FFN(θ_F) 产出 z₂ → Close block b₁ = z₁ + z₂" },
+      { nodeId: "f2a-ar3", codeId: "arloop-unshared-queries", label: "Step 6/9 · Loop 2 AttnRes 切换独立查询 q₃ 读取 [b₀, b₁]" },
+      { nodeId: "f2a-sa2", codeId: "arloop-loop-step", label: "Step 7/9 · Loop 2 复用共享 Self-Attn(θ_A) → 产出 z₃" },
+      { nodeId: "f2a-close2", codeId: "block-close-fn", label: "Step 8/9 · AttnRes(q₄) → 复用 FFN(θ_F) → Close block b₂ = z₃ + z₄" },
+      { nodeId: "f2a-final", codeId: "arloop-final-head", label: "Step 9/9 · Final AttnRes(q_final) 汇聚 [b₀,b₁,b₂] → ln_f → LMHead" }
+    ];
+    let traceStep = -1;
+
+    document.getElementById("fig2a-next").addEventListener("click", () => {
+      traceStep = (traceStep + 1) % FIG2A_TRACE.length;
+      const step = FIG2A_TRACE[traceStep];
+      selectModuleCode(step.codeId, { nodeId: step.nodeId, label: step.label });
+    });
+    document.getElementById("fig2a-prev").addEventListener("click", () => {
+      traceStep = (traceStep - 1 + FIG2A_TRACE.length) % FIG2A_TRACE.length;
+      const step = FIG2A_TRACE[traceStep];
+      selectModuleCode(step.codeId, { nodeId: step.nodeId, label: step.label });
+    });
+    document.getElementById("fig2a-reset").addEventListener("click", () => {
+      traceStep = -1;
+      selectModuleCode("arloop-loop-step", { nodeId: "eq-arloop-exec", label: "Figure 2(a) 全图循环执行总览" });
+    });
+
+    // =========================================================================
+    // 6. PAPER FIGURE 2(b) & 2(c) FAITHFUL + INTERACTIVE SVG RENDERER
+    // =========================================================================
+    function renderFig2bc() {
+      const m = Number(document.getElementById("sw-m-slider").value);
+      const W = Number(document.getElementById("sw-w-slider").value);
+      document.getElementById("sw-m-val").textContent = String(m);
+      document.getElementById("sw-w-val").textContent = String(W);
+
+      const startRecent = Math.max(1, m - W + 1);
+      const count = m + 1; // b_0 .. b_m
+      const boxW = Math.min(72, Math.floor(640 / count) - 10);
+      const gap = 12;
+      const totalRowW = count * boxW + (count - 1) * gap;
+      const startX = Math.floor((760 - totalRowW) / 2);
+
+      let topItems = "";
+      let botItems = "";
+      const swSetNames = ["b₀"];
+
+      for (let j = 0; j <= m; j++) {
+        const x = startX + j * (boxW + gap);
+        const cx = x + boxW / 2;
+        const isEmbed = j === 0;
+        const isPartial = j === m;
+        const inWin = isEmbed || j >= startRecent;
+        if (!isEmbed && inWin) swSetNames.push(`b_${j}`);
+
+        const bName = j === 0 ? "b₀" : `b_${j}`;
+        const roleNote = isEmbed ? "embedding" : (isPartial ? "partial" : `block ${j}`);
+        const fill = isEmbed ? "#dbeafe" : (isPartial ? "#fef3c7" : "#ccfbf1");
+        const stroke = isEmbed ? "#2563eb" : (isPartial ? "#d97706" : "#0f766e");
+        const codeTarget = isEmbed ? "embed-wte" : (isPartial ? "block-partial-accum" : "block-close-fn");
+
+        // (b) Full-history block + upward arrow into AttnRes box (y=114 -> y=88)
+        topItems += `
+          <line x1="${cx}" y1="114" x2="${cx}" y2="90" stroke="${stroke}" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+          <g class="svg-node" data-node-id="f2b-blk-${j}" data-code-id="${codeTarget}" data-label="Fig.2(b) 全历史源 ${bName} (${roleNote})">
+            <rect class="node-box" x="${x}" y="116" width="${boxW}" height="40" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+            <text x="${cx}" y="136" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">${bName}</text>
+            <text x="${cx}" y="150" text-anchor="middle" font-size="9.2" fill="#475569">${roleNote}</text>
+          </g>
+        `;
+
+        // (c) Sliding-window block: grayed out & no arrow if pruned!
+        if (inWin) {
+          botItems += `<line x1="${cx}" y1="300" x2="${cx}" y2="276" stroke="${stroke}" stroke-width="2" marker-end="url(#arr-dark)"/>`;
+        }
+        const cFill = inWin ? fill : "#e2e8f0";
+        const cStroke = inWin ? stroke : "#94a3b8";
+        const cTarget = inWin ? "sliding-window-select" : "sliding-window-select";
+        const cLabel = inWin
+          ? `Fig.2(c) 窗口内保留源 ${bName} (${isEmbed ? "values[0] 永久锚点" : `*values[-${W}:]`})`
+          : `Fig.2(c) 已滑出窗口的旧块 ${bName} (不参与打分与 HBM 读取)`;
+
+        botItems += `
+          <g class="svg-node" opacity="${inWin ? '1' : '0.42'}" data-node-id="f2c-blk-${j}" data-code-id="${cTarget}" data-label="${cLabel}">
+            <rect class="node-box" x="${x}" y="302" width="${boxW}" height="40" rx="6" fill="${cFill}" stroke="${cStroke}" stroke-width="${inWin ? '2' : '1.3'}"/>
+            <text x="${cx}" y="322" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">${bName}</text>
+            <text x="${cx}" y="336" text-anchor="middle" font-size="9.2" fill="#475569">${inWin ? roleNote : "滑出跳过"}</text>
+          </g>
+        `;
+      }
+
+      const routerX = startX;
+      const routerW = totalRowW;
+
+      document.getElementById("fig2bc-mount").innerHTML = `
+        <svg viewBox="0 0 760 382" role="img" aria-label="论文 Figure 2b 全历史深度注意力与 Figure 2c 滑动窗口深度注意力架构与代码对照">
+          <!-- (b) Full-history depth attention -->
+          <text x="380" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">(b) Full-history depth attention（全历史深度注意力 · Kimi Team, 2026）</text>
+
+          <g class="svg-node" data-node-id="f2b-router" data-code-id="attnres-naive-math" data-label="Fig.2(b) 全历史 AttnRes 路由器: 对全部 m+1 个源计算 Softmax 聚合">
+            <rect class="node-box" x="${routerX}" y="30" width="${routerW}" height="56" rx="7" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+            <text x="380" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">AttnRes: α_(i,j) = Softmax_j( q_iᵀ Norm(b_j) ) ,   h_i = Σ_j α_(i,j) b_j</text>
+            <text x="380" y="66" text-anchor="middle" font-size="10" fill="#0f766e" font-weight="600">源码: attnres_sliding_window = False → 读取全部 ${m + 1} 个源</text>
+          </g>
+
+          ${topItems}
+          <text x="380" y="176" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">B = { b₀, b₁, …, b_${m} }  (Completed blocks + current partial block)</text>
+
+          <line x1="24" y1="194" x2="736" y2="194" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+
+          <!-- (c) Sliding-window depth attention -->
+          <text x="380" y="214" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">(c) Sliding-window depth attention（滑动窗口深度注意力 · ARLoop R &gt; 2 默认）</text>
+
+          <g class="svg-node" data-node-id="f2c-router" data-code-id="triton-online-softmax" data-label="Fig.2(c) 滑动窗口 AttnRes Triton 融合算子: 仅流式读取 values[0] 与最近 W 块">
+            <rect class="node-box" x="${routerX}" y="222" width="${routerW}" height="52" rx="7" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+            <text x="380" y="241" text-anchor="middle" font-size="11.5" font-weight="700" fill="#134e4a">AttnRes: α_(i,j) = Softmax_(b_j ∈ B_W)( q_iᵀ Norm(b_j) ) ,   h_i = Σ α_(i,j) b_j</text>
+            <text x="380" y="259" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0f766e">源码切片: return (values[0], *values[-${W}:]) → 仅读 ${swSetNames.length} 个源</text>
+          </g>
+
+          ${botItems}
+          <text x="380" y="366" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0f766e">B_W = { ${swSetNames.join(", ")} }  (始终保留词嵌入锚点 b₀ + 最近 ${Math.min(m, W)} 个残差源)</text>
+        </svg>
+      `;
+    }
+
+    document.getElementById("sw-m-slider").addEventListener("input", () => {
+      renderFig2bc();
+      selectModuleCode("sliding-window-select", {
+        nodeId: "sw-chip-slice",
+        label: `Fig.2(c) 动态窗口 (m=${document.getElementById("sw-m-slider").value}, W=${document.getElementById("sw-w-slider").value})`
+      });
+    });
+    document.getElementById("sw-w-slider").addEventListener("input", () => {
+      renderFig2bc();
+      selectModuleCode("sliding-window-select", {
+        nodeId: "sw-chip-slice",
+        label: `Fig.2(c) 动态窗口 (m=${document.getElementById("sw-m-slider").value}, W=${document.getElementById("sw-w-slider").value})`
+      });
+    });
+
+    // =========================================================================
+    // 7. THEME TOGGLE & INITIALIZATION
+    // =========================================================================
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const current = meta.content === "dark" || (meta.content === "light dark" && prefersDark) ? "dark" : "light";
+      const next = current === "dark" ? "light" : "dark";
+      meta.content = next;
+      try { localStorage.setItem("arloop-sec3-theme", next); } catch {}
+    });
+
+    renderFig2bc();
+    selectModuleCode("embed-wte", { nodeId: "std-node-embed", label: "词嵌入 h₀ = wte(x)" });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -14,7 +14,8 @@ dist/
 /tokenizer/*/.cache/
 outputs/
 checkpoints/
-results/
+/results/*
+!/results/*.html
 wandb/
 .runtime/
 
