@@ -632,6 +632,90 @@
     .tok-num { color: #fbbf24; }
     .tok-dec { color: #2dd4bf; }
 
+    /* Mathematical Formula Calculation Tab Styles */
+    .math-panel-wrap {
+      padding: 0.95rem 1.05rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      color: #e2e8f0;
+      font-size: 0.84rem;
+    }
+    .math-section-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #93c5fd;
+      letter-spacing: 0.02em;
+      margin-bottom: 0.35rem;
+    }
+    .math-dims-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.45rem;
+    }
+    .math-dim-item {
+      padding: 0.48rem 0.68rem;
+      background: #131d33;
+      border: 1px solid #263654;
+      border-radius: 7px;
+      line-height: 1.48;
+    }
+    .math-dim-sym {
+      color: #fbbf24;
+      font-weight: 600;
+      margin-bottom: 0.15rem;
+    }
+    .math-dim-desc {
+      color: #cbd5e1;
+      font-size: 0.79rem;
+    }
+    .math-step-card {
+      padding: 0.72rem 0.88rem;
+      background: #121c30;
+      border: 1px solid #243452;
+      border-left: 3px solid #60a5fa;
+      border-radius: 8px;
+    }
+    .math-step-title {
+      font-weight: 700;
+      color: #f8fafc;
+      font-size: 0.84rem;
+      margin-bottom: 0.35rem;
+    }
+    .math-step-eq {
+      overflow-x: auto;
+      padding: 0.3rem 0;
+      color: #ffffff;
+    }
+    .math-step-eq .katex-display {
+      margin: 0.25rem 0;
+    }
+    .math-step-note {
+      margin-top: 0.32rem;
+      color: #94a3b8;
+      font-size: 0.79rem;
+      line-height: 1.5;
+    }
+    .math-example-box {
+      padding: 0.78rem 0.9rem;
+      background: rgba(15, 118, 110, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      border-left: 3px solid #2dd4bf;
+      border-radius: 8px;
+    }
+    .math-example-title {
+      font-weight: 700;
+      color: #5eead4;
+      font-size: 0.83rem;
+      margin-bottom: 0.35rem;
+    }
+    .math-example-body {
+      overflow-x: auto;
+      color: #e2e8f0;
+      line-height: 1.6;
+      font-size: 0.81rem;
+    }
+
     .inspector-foot {
       padding: 0.68rem 1.05rem;
       background: var(--code-surface);
@@ -1555,9 +1639,10 @@
         <div class="inspector-filepath" id="code-filepath">loopedlm/models/arloop/base.py · L92–97 &amp; arloop.py · L51–53</div>
       </div>
 
-      <div class="code-tablist" role="tablist" aria-label="切换代码展示模式">
+      <div class="code-tablist" role="tablist" aria-label="切换代码与数学公式展示模式">
         <button type="button" role="tab" id="tab-readable" aria-selected="true">公式等价实现 (PyTorch)</button>
         <button type="button" role="tab" id="tab-repo" aria-selected="false">仓库真实源码 (loopedlm)</button>
+        <button type="button" role="tab" id="tab-math" aria-selected="false">数学公式</button>
       </div>
 
       <div class="inspector-mapping" id="code-mapping"></div>
@@ -1572,6 +1657,9 @@
           <div class="code-panel-inner">
             <pre class="code-pre" id="pre-repo"><code id="code-repo-body"></code></pre>
           </div>
+        </div>
+        <div role="tabpanel" id="panel-math" aria-labelledby="tab-math" hidden="until-found">
+          <div class="math-panel-wrap" id="math-panel-body"></div>
         </div>
       </div>
 
@@ -1588,8 +1676,9 @@
       </form>
     </div>
     <div style="padding: 0.65rem 1rem; background: #101829; border-bottom: 1px solid #26344f; font-family: var(--mono); font-size: 0.79rem; color: #93c5fd;" id="mobile-code-filepath"></div>
-    <div style="max-height: 62dvh; overflow: auto; padding: 0.7rem 0;">
-      <pre class="code-pre"><code id="mobile-code-body"></code></pre>
+    <div style="max-height: 62dvh; overflow: auto; padding: 0.7rem 0;" id="mobile-dialog-scroll">
+      <pre class="code-pre" id="mobile-code-pre"><code id="mobile-code-body"></code></pre>
+      <div class="math-panel-wrap" id="mobile-math-body" hidden></div>
     </div>
     <div style="padding: 0.65rem 1rem; background: #101829; border-top: 1px solid #26344f; font-size: 0.81rem; color: #cbd5e1;" id="mobile-code-explanation"></div>
   </dialog>
@@ -2387,12 +2476,533 @@ return rms_norm(h_i, sublayer_in_norm_weight)  # 融合输出给 Self-Attn 或 F
     }
 
     // =========================================================================
+    // 2B. STEP-BY-STEP MATHEMATICAL FORMULA DERIVATIONS FOR ALL 18 MODULES
+    // =========================================================================
+    const MATH_ENTRIES = {
+      "embed-wte": {
+        latexCopy: String.raw`\boldsymbol{h}_{0,t} = s_{\mathrm{emb}} \cdot \boldsymbol{W}_E[x_t, :], \quad \boldsymbol{b}_0 := \mathrm{ Cast}_{\mathrm{BF16}}(\boldsymbol{h}_0) \in \mathbb{R}^{B \times n \times d}`,
+        dims: [
+          [String.raw`$x = (x_1, \dots, x_n) \in \{0, \dots, |V|-1\}^n$`, "输入离散词元 ID 序列"],
+          [String.raw`$\boldsymbol{W}_E \in \mathbb{R}^{|V|_{\mathrm{pad}} \times d}$`, "词嵌入查找矩阵 (FP32 主权重)"],
+          [String.raw`$\boldsymbol{b}_0 = \boldsymbol{z}_0 := \boldsymbol{h}_0 \in \mathbb{R}^{B \times n \times d}$`, "初始隐藏态兼第 0 号永久残差锚点源"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：One-Hot 词表查表映射",
+            eq: String.raw`$$\boldsymbol{e}_t = \mathbf{1}_{x_t}^\top \boldsymbol{W}_E = \boldsymbol{W}_E[x_t, :] \in \mathbb{R}^d, \quad t = 1, \dots, n$$`,
+            note: "从词嵌入矩阵中取出第 x_t 行向量，堆叠整个序列得到张量形状 [B, n, d]。"
+          },
+          {
+            title: "步骤 2：嵌入幅度缩放与 BF16 残差锚点初始化",
+            eq: String.raw`$$\boldsymbol{h}_0 = s_{\mathrm{emb}} \cdot \boldsymbol{E}, \qquad \boldsymbol{b}_0 := \mathrm{Cast}_{\mathrm{BF16}}(\boldsymbol{h}_0), \qquad \mathcal{B}_{\mathrm{init}} = \{\boldsymbol{b}_0\}$$`,
+            note: "缩放因子 s_emb 默认为 1.0（μP 模式下按宽度缩放）；转为 BF16 后作为所有深度注意力操作共享的第 0 号锚点源。"
+          }
+        ],
+        example: {
+          title: "数值算例 (|V|=5, d=4, s_emb=1.0)",
+          body: String.raw`若输入词元 $x_1 = 2$，词表第 2 行为 $\boldsymbol{W}_E[2,:] = [0.25, -0.50, 1.00, 0.125]$，则查表直接得到 $\boldsymbol{b}_{0,1} = [0.25, -0.50, 1.00, 0.125]$，并永久保留在深度候选集首位 $\mathcal{B}[0]$。`
+        }
+      },
+
+      "rmsnorm-module": {
+        latexCopy: String.raw`\mu_2(\boldsymbol{x}_t) = \frac{1}{d}\sum_{c=1}^{d} x_{t,c}^2, \quad \mathrm{rstd}(\boldsymbol{x}_t) = \frac{1}{\sqrt{\mu_2(\boldsymbol{x}_t) + \epsilon}}, \quad \mathrm{RMSNorm}(\boldsymbol{x}_t) = \boldsymbol{\gamma} \odot (\boldsymbol{x}_t \cdot \mathrm{rstd}(\boldsymbol{x}_t))`,
+        dims: [
+          [String.raw`$\boldsymbol{x}_t \in \mathbb{R}^d$`, "单个词元位置的输入隐藏向量"],
+          [String.raw`$\boldsymbol{\gamma} \in \mathbb{R}^d$`, "可学习逐通道缩放向量 (初始化为全 1)"],
+          [String.raw`$\epsilon = 10^{-5}$`, "防止零除的数值稳定常数"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：沿隐藏维计算均方值 (FP32 精度执行)",
+            eq: String.raw`$$\mu_2(\boldsymbol{x}_t) = \frac{1}{d} \sum_{c=1}^{d} x_{t,c}^2$$`,
+            note: "注意与 LayerNorm 的核心区别：RMSNorm 不减去均值 x̄，因此不破坏原始向量的方向中心。"
+          },
+          {
+            title: "步骤 2：求均方根倒数 (Reciprocal Root-Mean-Square)",
+            eq: String.raw`$$\mathrm{rstd}(\boldsymbol{x}_t) = \frac{1}{\mathrm{RMS}(\boldsymbol{x}_t)} = \frac{1}{\sqrt{\frac{1}{d}\sum_{c=1}^{d} x_{t,c}^2 + \epsilon}}$$`,
+            note: "对应 PyTorch 硬件加速指令 torch.rsqrt(mean(x^2) + eps)。"
+          },
+          {
+            title: "步骤 3：标准化并乘以可学习增益向量",
+            eq: String.raw`$$\hat{\boldsymbol{x}}_t = \boldsymbol{x}_t \cdot \mathrm{rstd}(\boldsymbol{x}_t), \qquad \mathrm{RMSNorm}(\boldsymbol{x}_t) = \boldsymbol{\gamma} \odot \hat{\boldsymbol{x}}_t$$`,
+            note: "输出满足缩放不变性：对任意正数 α > 0，有 RMSNorm(α x) ≈ RMSNorm(x)，从而有效抑制跨深度模长爆炸。"
+          }
+        ],
+        example: {
+          title: "手算数值算例 (d = 4, γ = [1, 1, 1, 1], ϵ = 10⁻⁵)",
+          body: String.raw`设输入 $\boldsymbol{x}_t = [2.0,\; -2.0,\; 4.0,\; 0.0]$：<br>1) 均方值：$\mu_2 = \frac{2^2 + (-2)^2 + 4^2 + 0^2}{4} = \frac{4 + 4 + 16 + 0}{4} = 6.0$；<br>2) 均方根倒数：$\mathrm{rstd} = \frac{1}{\sqrt{6.0 + 10^{-5}}} \approx 0.40825$；<br>3) 输出向量：$\mathrm{RMSNorm}(\boldsymbol{x}_t) = 0.40825 \times [2, -2, 4, 0] = [0.8165,\; -0.8165,\; 1.6330,\; 0.0000]$（此时输出各分量平方均值恰好归一为 $1.0$）。`
+        }
+      },
+
+      "sublayer-attn": {
+        latexCopy: String.raw`\boldsymbol{v}_t \leftarrow \boldsymbol{v}_t + 2\sigma(\boldsymbol{W}_g \tilde{\boldsymbol{x}}_{t,:32}) \odot \boldsymbol{e}_{v,t}, \quad \tilde{\boldsymbol{q}}, \tilde{\boldsymbol{k}} = \mathrm{RMSNorm}(\mathrm{RoPE}(\boldsymbol{q}, \boldsymbol{k})), \quad \boldsymbol{z}_j = \mathrm{Softmax}\!\left(\frac{\tilde{\boldsymbol{Q}}\tilde{\boldsymbol{K}}^\top}{\sqrt{d_h}} + \boldsymbol{M}\right)\boldsymbol{V}\boldsymbol{W}_O`,
+        dims: [
+          [String.raw`$\tilde{\boldsymbol{X}} \in \mathbb{R}^{n \times d}$`, "已完成前置 RMSNorm 的子层输入"],
+          [String.raw`$H_q, H_{kv}, d_h = d / H_q$`, "查询头数、键值头数 (GQA) 与单头维度"],
+          [String.raw`$\boldsymbol{e}_{v,t} \in \mathbb{R}^{H_{kv} \times d_h}$`, "交替层词元专属 Value Embedding"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：Q / K / V 无偏置线性投影",
+            eq: String.raw`$$\boldsymbol{Q} = \tilde{\boldsymbol{X}}\boldsymbol{W}_Q \in \mathbb{R}^{n \times H_q \times d_h}, \qquad \boldsymbol{K} = \tilde{\boldsymbol{X}}\boldsymbol{W}_K, \quad \boldsymbol{V} = \tilde{\boldsymbol{X}}\boldsymbol{W}_V \in \mathbb{R}^{n \times H_{kv} \times d_h}$$`,
+            note: "在 0.6B/1.2B 模型中 H_q = 16, H_kv = 4 (4:1 分组查询注意力 GQA)。"
+          },
+          {
+            title: "步骤 2：门控 Value Residual 注入 (Appendix A.1 防深层坍塌)",
+            eq: String.raw`$$\boldsymbol{g}_t = 2\,\sigma\!\left(\tilde{\boldsymbol{x}}_{t, 1:32}\boldsymbol{W}_g\right) \in (0, 2)^{H_{kv}}, \qquad \boldsymbol{V}_{t,h,:} \leftarrow \boldsymbol{V}_{t,h,:} + g_{t,h}\,\boldsymbol{e}_{v,t,h,:}$$`,
+            note: "取输入前 32 维计算 Sigmoid 门控并乘 2（零初始化时 2σ(0)=1.0），直接将词元身份信息注入 Value。"
+          },
+          {
+            title: "步骤 3：RoPE 旋转位置编码 + QK-Norm + 因果缩放点积注意力",
+            eq: String.raw`$$\hat{\boldsymbol{Q}}_t = \mathrm{RMSNorm}\big(\boldsymbol{R}_{\Theta,t}\boldsymbol{Q}_t\big), \quad \hat{\boldsymbol{K}}_s = \mathrm{RMSNorm}\big(\boldsymbol{R}_{\Theta,s}\boldsymbol{K}_s\big)$$
+            $$\boldsymbol{z}_j = \left[\mathrm{Softmax}_{s \le t}\!\left(\frac{\hat{\boldsymbol{Q}}_t \hat{\boldsymbol{K}}_s^\top}{\sqrt{d_h}}\right) \boldsymbol{V}\right] \boldsymbol{W}_O \in \mathbb{R}^{n \times d}$$`,
+            note: "先旋转再逐头做无参数 RMSNorm 限制注意力 Logit 上界，输出纯子层更新量 z_j。"
+          }
+        ],
+        example: {
+          title: "数值算例：门控 Value Residual 初值行为",
+          body: String.raw`训练初始时若门控线性层输入接近 $0$，则 $\sigma(0) = 0.5 \implies g_{t,h} = 2 \times 0.5 = 1.0$，此时 $\boldsymbol{V}_t \leftarrow \boldsymbol{V}_t + 1.0 \cdot \boldsymbol{e}_{v,t}$，确保哪怕在 $R=4$（48~144 子层）深处每个词元的 Value 也不会退化为同质均值。`
+        }
+      },
+
+      "sublayer-ffn": {
+        latexCopy: String.raw`\boldsymbol{z}_j^{\mathrm{ReLU}^2} = \frac{1}{2}\big(\max(\mathbf{0}, \tilde{\boldsymbol{X}}\boldsymbol{W}_1)\big)^{\odot 2}\boldsymbol{W}_2, \qquad \boldsymbol{z}_j^{\mathrm{SwiGLU}} = \Big(\mathrm{SiLU}(\tilde{\boldsymbol{X}}\boldsymbol{W}_{\mathrm{gate}}) \odot (\tilde{\boldsymbol{X}}\boldsymbol{W}_{\mathrm{up}})\Big)\boldsymbol{W}_{\mathrm{down}}`,
+        dims: [
+          [String.raw`$\tilde{\boldsymbol{x}}_t \in \mathbb{R}^d$`, "经前置 RMSNorm 归一化后的词元特征"],
+          [String.raw`$d_{\mathrm{ff}}$`, "中间维 (140M: 3072; 0.6B: 4608; 1.2B: 5632)"],
+          [String.raw`$\mathrm{SiLU}(u) = u \cdot \sigma(u) = \frac{u}{1 + e^{-u}}$`, "Swish 自门控平滑激活函数"]
+        ],
+        steps: [
+          {
+            title: "模式 A (受控实验 140M / 370M)：平方 ReLU 前馈网络",
+            eq: String.raw`$$\boldsymbol{u}_t = \tilde{\boldsymbol{x}}_t \boldsymbol{W}_1 \in \mathbb{R}^{d_{\mathrm{ff}}}, \qquad \boldsymbol{z}_{j,t} = \left(\frac{1}{2} \max(\mathbf{0}, \boldsymbol{u}_t)^{\odot 2}\right) \boldsymbol{W}_2 \in \mathbb{R}^d$$`,
+            note: "平方运算增强稀疏性与高阶特征交互，乘 1/2 保持激活方差尺度稳定。"
+          },
+          {
+            title: "模式 B (大尺度预训练 0.6B / 1.2B)：SwiGLU 门控前馈网络",
+            eq: String.raw`$$[\boldsymbol{g}_t \,\|\, \boldsymbol{v}_t] = \tilde{\boldsymbol{x}}_t \boldsymbol{W}_{\mathrm{fc}} \in \mathbb{R}^{2 d_{\mathrm{ff}}}, \qquad \boldsymbol{a}_t = \mathrm{SiLU}(\boldsymbol{g}_t) \odot \boldsymbol{v}_t, \qquad \boldsymbol{z}_{j,t} = \boldsymbol{a}_t \boldsymbol{W}_{\mathrm{proj}} \in \mathbb{R}^d$$`,
+            note: "源码用单次矩阵乘法算出 2·d_ff 维再 chunk(2) 拆成门控分支 g_t 与值分支 v_t 逐元素相乘。"
+          }
+        ],
+        example: {
+          title: "单通道数值算例 (SwiGLU 门控计算)",
+          body: String.raw`设某通道拆出 $g = 2.0,\; v = 1.5$：<br>1) $\mathrm{SiLU}(2.0) = \frac{2.0}{1 + e^{-2.0}} \approx \frac{2.0}{1.1353} \approx 1.7616$；<br>2) 门控乘积 $a = 1.7616 \times 1.5 = 2.6424$，随后经 $\boldsymbol{W}_{\mathrm{proj}}$ 投回 $d$ 维得到增量 $\boldsymbol{z}_{j,t}$。`
+        }
+      },
+
+      "prenorm-block-add": {
+        latexCopy: String.raw`\boldsymbol{h}_i = \boldsymbol{h}_{i-1} + f_i(\mathrm{Norm}(\boldsymbol{h}_{i-1})) = \boldsymbol{h}_0 + \sum_{j=1}^{i} 1 \cdot \boldsymbol{z}_j`,
+        dims: [
+          [String.raw`$\boldsymbol{h}_{i-1} \in \mathbb{R}^{n \times d}$`, "进入第 i 个子层前的主干残差流状态"],
+          [String.raw`$\boldsymbol{z}_i = f_i(\mathrm{Norm}(\boldsymbol{h}_{i-1}))$`, "第 i 个子层产出的局部更新量"],
+          [String.raw`$w_{i,j} \equiv 1 \;\; (\forall j \le i)$`, "PreNorm 对所有历史层赋予的固定单位系数"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：单步 PreNorm 残差递推 (论文公式 1)",
+            eq: String.raw`$$\boldsymbol{h}_i = \boldsymbol{h}_{i-1} + f_i\big(\mathrm{Norm}(\boldsymbol{h}_{i-1})\big) = \boldsymbol{h}_{i-1} + \boldsymbol{z}_i, \quad i = 1, \dots, 2L$$`,
+            note: "单层内连续执行两次：h_{2ℓ-1} = h_{2ℓ-2} + Attn(Norm(h_{2ℓ-2}))，h_{2ℓ} = h_{2ℓ-1} + FFN(Norm(h_{2ℓ-1}))。"
+          },
+          {
+            title: "步骤 2：沿深度完全展开与方差线性累积",
+            eq: String.raw`$$\boldsymbol{h}_i = \boldsymbol{h}_0 + \sum_{j=1}^{i} 1 \cdot \boldsymbol{z}_j \quad \Longrightarrow \quad \mathrm{Var}(\boldsymbol{h}_i) \approx \mathrm{Var}(\boldsymbol{h}_0) + \sum_{j=1}^{i} \mathrm{Var}(\boldsymbol{z}_j)$$`,
+            note: "所有历史增量均以固定系数 1 叠加：主干流范数随深度 √i 增长，使得单个深层子层更新 z_i 对方向的相对改变量 ‖z_i‖ / ‖h_{i-1}‖ 随深度递减稀释！"
+          }
+        ],
+        example: {
+          title: "数值算例：深层更新稀释效应",
+          body: String.raw`若 $\boldsymbol{h}_0$ 与每次子层更新 $\boldsymbol{z}_j$ 近似正交且二范数均为 $1.0$：在第 1 层 $\|\boldsymbol{z}_1\|/\|\boldsymbol{h}_0\| = 100\%$；但到了循环展开第 $i=100$ 个子层时，主干残差范数膨胀至 $\|\boldsymbol{h}_{99}\| \approx \sqrt{100} = 10.0$，同等幅度的深层更新相对占比仅剩 $1/10 = 10\%$。`
+        }
+      },
+
+      "std-gpt-forward": {
+        latexCopy: String.raw`\boldsymbol{h}_{2L} = (\mathcal{F}_{2L} \circ \cdots \circ \mathcal{F}_1)(\boldsymbol{h}_0), \quad \boldsymbol{y} = \mathrm{RMSNorm}_f(\boldsymbol{h}_{2L})\boldsymbol{W}_E^\top \in \mathbb{R}^{n \times |V|}`,
+        dims: [
+          [String.raw`$\mathcal{F}_i(\boldsymbol{h}) := \boldsymbol{h} + f_i(\mathrm{Norm}(\boldsymbol{h}))$`, "第 i 个子层的残差复合算子"],
+          [String.raw`$\boldsymbol{y}_t \in \mathbb{R}^{|V|}$`, "第 t 个位置的下一词预测未归一化对数概率 (Logits)"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：2L 个独立参数子层顺序函数复合",
+            eq: String.raw`$$\boldsymbol{h}_{2L} = \big(\mathcal{F}_{2L} \circ \mathcal{F}_{2L-1} \circ \cdots \circ \mathcal{F}_1\big)(\boldsymbol{h}_0)$$`,
+            note: "每个算子 F_i 拥有互不共享的独立参数 θ_i，总层参数量正比于 2L。"
+          },
+          {
+            title: "步骤 2：最终归一化、权重绑定投影与交叉熵损失",
+            eq: String.raw`$$\tilde{\boldsymbol{h}}_{2L} = \mathrm{RMSNorm}_f(\boldsymbol{h}_{2L}), \qquad \boldsymbol{y}_t = \tilde{\boldsymbol{h}}_{2L,t} \boldsymbol{W}_E^\top$$
+            $$\mathcal{L}_{\mathrm{CE}} = -\frac{1}{n}\sum_{t=1}^{n} \log \frac{\exp(y_{t,\, x_{t+1}})}{\sum_{v=1}^{|V|} \exp(y_{t, v})}$$`,
+            note: "tie_embeddings=True 时输出头直接复用词嵌入矩阵转置 W_E^T，并在 FP32 下计算 Softmax 交叉熵。"
+          }
+        ],
+        example: {
+          title: "参数与计算量核算 (标准非循环)",
+          body: String.raw`设单层参数量为 $P_{\mathrm{layer}}$：标准模型堆叠 $L=24$ 层时，层参数量为 $24 P_{\mathrm{layer}}$，单 Token 前向计算深度也是 $24$ 层（计算深度与参数存储严格 $1:1$ 死锁绑定）。`
+        }
+      },
+
+      "looped-prenorm-run": {
+        latexCopy: String.raw`\mathcal{S} = \mathcal{F}_{2L} \circ \cdots \circ \mathcal{F}_1, \quad \boldsymbol{h}^{(r)} = \mathcal{S}(\boldsymbol{h}^{(r-1)}), \quad \boldsymbol{h}^{(R)} = \mathcal{S}^R(\boldsymbol{h}_0) = \boldsymbol{h}_0 + \sum_{r=1}^{R}\sum_{\ell=1}^{2L} \boldsymbol{z}_{r,\ell}`,
+        dims: [
+          [String.raw`$\mathcal{S}: \mathbb{R}^{n \times d} \to \mathbb{R}^{n \times d}$`, "含 L 个物理层 (2L 子层) 的共享变换栈"],
+          [String.raw`$r \in \{1, \dots, R\}$`, "外层循环轮次索引 (Recurrence index)"],
+          [String.raw`$\boldsymbol{h}^{(r)} \in \mathbb{R}^{n \times d}$`, "完成第 r 轮循环后的主干残差状态"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：算子幂次迭代 (同一物理栈循环复用 R 次)",
+            eq: String.raw`$$\boldsymbol{h}^{(0)} = \boldsymbol{h}_0, \qquad \boldsymbol{h}^{(r)} = \mathcal{S}^{(r)}\big(\boldsymbol{h}^{(r-1)}\big) = \mathcal{S}\big(\boldsymbol{h}^{(r-1)}\big), \quad r = 1, \dots, R$$`,
+            note: "由于 S^{(1)} = ⋯ = S^{(R)} = S，模型仅存储 2L 个子层的参数，却执行了 2LR 次非线性子层变换。"
+          },
+          {
+            title: "步骤 2：PreNormLoop 的双求和混叠展开式",
+            eq: String.raw`$$\boldsymbol{h}^{(R)} = \boldsymbol{h}_0 + \sum_{r=1}^{R} \sum_{m=1}^{2L} 1 \cdot f_m\!\left(\mathrm{Norm}\big(\boldsymbol{h}_{2L(r-1)+m-1}\big);\, \theta_m\right)$$`,
+            note: "第 1 轮循环用参数 θ_m 算出的粗略增量与第 R 轮循环用同一 θ_m 算出的精炼增量以相同系数 1 混在同一个张量中。"
+          }
+        ],
+        example: {
+          title: "参数效率算例 (ARLoop / PreNormLoop-0.6B: L=18, R=3)",
+          body: String.raw`物理参数仅相当于一个 $18$ 层小模型（$2L = 36$ 个独立子层），但展开等效计算深度达到 $18 \times 3 = 54$ 个 Transformer 层（$2LR = 108$ 个有效子层），计算深度放大 $3\times$ 而骨干参数零增长！`
+        }
+      },
+
+      "looped-kv-cache": {
+        latexCopy: String.raw`e(r, \ell) = r \cdot L + \ell \in \{0, \dots, RL-1\}, \quad \boldsymbol{K}_{1:T}^{(e)} = \tilde{\boldsymbol{H}}_{1:T}^{(e)} \boldsymbol{W}_K^{(\ell)}, \quad \boldsymbol{K}_{1:T}^{(0,\ell)} \neq \boldsymbol{K}_{1:T}^{(1,\ell)}`,
+        dims: [
+          [String.raw`$r \in \{0, \dots, R-1\},\; \ell \in \{0, \dots, L-1\}$`, "循环轮次下标与物理层下标"],
+          [String.raw`$e = rL + \ell$`, "展开后的唯一 KV-Cache 槽位编号 (step_idx)"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：证明为何共享权重不能共享 KV-Cache",
+            eq: String.raw`$$\boldsymbol{K}_{t}^{(r, \ell)} = \tilde{\boldsymbol{h}}_{t}^{(r, \ell)} \boldsymbol{W}_K^{(\ell)}, \qquad \tilde{\boldsymbol{h}}_{t}^{(0, \ell)} \neq \tilde{\boldsymbol{h}}_{t}^{(1, \ell)} \implies \boldsymbol{K}_{t}^{(0, \ell)} \neq \boldsymbol{K}_{t}^{(1, \ell)}$$`,
+            note: "虽然投影矩阵 W_K^{(ℓ)} 在不同循环 r 间完全相同，但进入第 r 轮循环时的输入隐藏态不同，因此历史 Token 在每一轮循环对应的 Key/Value 张量各不相同！"
+          },
+          {
+            title: "步骤 2：二维索引到一维缓存槽位的双射映射",
+            eq: String.raw`$$\mathrm{step\_idx}(r, \ell) = r \cdot L + \ell \in \{0, 1, \dots, RL - 1\}$$
+            $$M_{\mathrm{KV}} = 2 \times (R \cdot L) \times T \times H_{kv} \times d_h \times \mathrm{sizeof}(\mathrm{BF16})$$`,
+            note: "自回归解码第 T+1 个词时，第 (r, ℓ) 步精确读取并追加第 rL + ℓ 号缓存槽。"
+          }
+        ],
+        example: {
+          title: "数值算例 (ARLoop-1.2B: L=24, R=3, H_kv=4, d_h=128, T=4096)",
+          body: String.raw`总缓存槽位数 $= 3 \times 24 = 72$ 个槽位（例如 Loop 2 的第 5 层对应 $\mathrm{step\_idx} = 1 \times 24 + 5 = 29$）。得益于 4:1 GQA，4096 长度下的总 KV 显存仅为 $2 \times 72 \times 4096 \times 4 \times 128 \times 2\,\text{B} \approx 576\,\text{MiB}$。`
+        }
+      },
+
+      "arloop-config-dims": {
+        latexCopy: String.raw`N_{\mathrm{phys}} = 2L, \quad N_{\mathrm{eff}} = 2LR, \quad L_{\mathrm{blk}} = \frac{S}{2}, \quad K_{\mathrm{loop}} = \frac{2L}{S}, \quad K_{\mathrm{total}} = \frac{2LR}{S}`,
+        dims: [
+          [String.raw`$L \in \mathbb{Z}^+$`, "物理 Transformer 层数 (n_layer)"],
+          [String.raw`$R \in \mathbb{Z}^+$`, "固定循环次数 (loop_count)"],
+          [String.raw`$S \in 2\mathbb{Z}^+$`, "每个残差块包含的连续子层数 (attnres_block_size)"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：子层数与有效深度换算",
+            eq: String.raw`$$N_{\mathrm{phys\_sub}} = 2L, \qquad N_{\mathrm{eff\_layer}} = L \cdot R, \qquad N_{\mathrm{eff\_sub}} = 2 L R$$`,
+            note: "因 1 个 Transformer 层固定由 1 个 Self-Attn + 1 个 FFN 构成，子层数恒为层数的 2 倍。"
+          },
+          {
+            title: "步骤 2：分块整除约束与总残差块计数",
+            eq: String.raw`$$L_{\mathrm{per\_block}} = \frac{S}{2} \;\Big|\; L, \qquad K_{\mathrm{per\_loop}} = \frac{L}{S/2} = \frac{2L}{S}, \qquad K_{\mathrm{total}} = \frac{2LR}{S}$$`,
+            note: "源码强制要求 L 能被 S/2 整除，保证每次循环结束时恰好对齐一个残差块的闭合边界！"
+          }
+        ],
+        example: {
+          title: "全系列官方模型代入验算表",
+          body: String.raw`• <b>140M ($R=4$)</b>：$L=6, S=6 \implies N_{\mathrm{eff}}=48$ 子层，每块 $3$ 层，每循环 $2$ 块，共 $8$ 块；<br>• <b>0.6B ($R=3$)</b>：$L=18, S=18 \implies N_{\mathrm{eff}}=108$ 子层，每块 $9$ 层，每循环 $2$ 块，共 $6$ 块；<br>• <b>1.2B ($R=3$)</b>：$L=24, S=24 \implies N_{\mathrm{eff}}=144$ 子层，每块 $12$ 层，每循环 $2$ 块，共 $6$ 块。`
+        }
+      },
+
+      "attnres-naive-math": {
+        latexCopy: String.raw`\boldsymbol{k}_{j,t} = \mathrm{RMSNorm}_i(\boldsymbol{z}_{j,t}), \quad \alpha_{i,j}^{(t)} = \frac{\exp(\boldsymbol{q}_i^\top \boldsymbol{k}_{j,t})}{\sum_{u=0}^{i}\exp(\boldsymbol{q}_i^\top \boldsymbol{k}_{u,t})}, \quad \boldsymbol{h}_{i,t} = \sum_{j=0}^{i} \alpha_{i,j}^{(t)} \boldsymbol{z}_{j,t}`,
+        dims: [
+          [String.raw`$\{\boldsymbol{z}_{0,t}, \dots, \boldsymbol{z}_{m,t}\}, \; \boldsymbol{z}_{j,t} \in \mathbb{R}^d$`, "位置 t 处 m+1 个候选深度的残差向量"],
+          [String.raw`$\boldsymbol{q}_i \in \mathbb{R}^d$`, "第 i 子层专属可学习伪查询向量"],
+          [String.raw`$\alpha_{i,j}^{(t)} \in (0, 1), \; \sum_j \alpha_{i,j}^{(t)} = 1$`, "位置 t 在深度维度上的注意力概率分布"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：候选源逐个做 Key RMSNorm (消除跨深度模长偏差)",
+            eq: String.raw`$$\boldsymbol{k}_{j,t} = \boldsymbol{\gamma}_{\mathrm{key}, i} \odot \frac{\boldsymbol{z}_{j,t}}{\sqrt{\frac{1}{d}\|\boldsymbol{z}_{j,t}\|_2^2 + \epsilon}}, \quad j = 0, 1, \dots, m$$`,
+            note: "若不归一化直接点积，范数较大的残差块会天然垄断注意力分数；Key 归一化使打分只取决于特征方向匹配度！"
+          },
+          {
+            title: "步骤 2：与子层伪查询向量点积并在深度维做 Softmax (公式 2)",
+            eq: String.raw`$$s_{i,j}^{(t)} = \boldsymbol{q}_i^\top \boldsymbol{k}_{j,t} = \sum_{c=1}^{d} q_{i,c}\, k_{j,t,c}, \qquad \alpha_{i,j}^{(t)} = \frac{\exp\!\big(s_{i,j}^{(t)}\big)}{\sum_{u=0}^{m} \exp\!\big(s_{i,u}^{(t)}\big)}$$`,
+            note: "注意 Softmax 作用在深度源下标 j ∈ {0..m} 上（而非序列位置 t 上）！复杂度仅为 O(m·d)，远小于序列自注意力的 O(n²·d)。"
+          },
+          {
+            title: "步骤 3：对未归一化的原始源做凸组合加权求和 (公式 3)",
+            eq: String.raw`$$\boldsymbol{h}_{i,t} = \alpha_{i,0}^{(t)} \boldsymbol{b}_{0,t} + \sum_{j=1}^{m} \alpha_{i,j}^{(t)} \boldsymbol{b}_{j,t}$$`,
+            note: "Value 保持原始残差块 b_{j,t} 的真实幅度信息，聚合完成后再统一做下一步的子层输入归一化。"
+          }
+        ],
+        example: {
+          title: "手算数值算例 (3 个候选源 b₀, b₁, b₂, 维度 d=2)",
+          body: String.raw`设归一化后的键为 $\boldsymbol{k}_0=[1, 0],\; \boldsymbol{k}_1=[0, 1],\; \boldsymbol{k}_2=[0.8, 0.6]$，当前子层查询 $\boldsymbol{q}_i = [0.0,\; 2.0]$：<br>1) 点积打分：$s_0 = 0,\; s_1 = 2.0,\; s_2 = 1.2$；<br>2) 深度 Softmax：$e^0=1.0,\; e^{2.0}\approx 7.389,\; e^{1.2}\approx 3.320$（总和 $11.709$），得权重 $\boldsymbol{\alpha} \approx [0.085,\; \mathbf{0.631},\; 0.284]$；<br>3) 输出 $\boldsymbol{h}_i = 0.085\boldsymbol{b}_0 + 0.631\boldsymbol{b}_1 + 0.284\boldsymbol{b}_2$——模型成功放大了与 $\boldsymbol{q}_i$ 最契合的中间块 $\boldsymbol{b}_1$！`
+        }
+      },
+
+      "attnres-fused-sublayer-norm": {
+        latexCopy: String.raw`\tilde{\boldsymbol{h}}_i = \mathrm{RMSNorm}_{\mathrm{sub}, i}\!\left(\sum_{j \in \mathcal{C}_i} \mathrm{Softmax}_j\!\Big((\boldsymbol{q}_i \odot \boldsymbol{\gamma}_{\mathrm{key},i})^\top \hat{\boldsymbol{b}}_j\Big)\,\boldsymbol{b}_j\right)`,
+        dims: [
+          [String.raw`$\boldsymbol{\gamma}_{\mathrm{key}, i} \in \mathbb{R}^d$`, "attnres_norms[i].weight (打分键缩放参数)"],
+          [String.raw`$\boldsymbol{\gamma}_{\mathrm{sub}, i} \in \mathbb{R}^d$`, "block.attn_norm 或 block.mlp_norm 权重"],
+          [String.raw`$\tilde{\boldsymbol{h}}_i \in \mathbb{R}^{B \times n \times d}$`, "融合归一化后直接喂给线性投影的激活张量"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：点积结合律代数化简 (减少每块 d 次乘法)",
+            eq: String.raw`$$\boldsymbol{q}_i^\top \big(\boldsymbol{\gamma}_{\mathrm{key}, i} \odot (\boldsymbol{b}_j \cdot \mathrm{rstd}_j)\big) = \big(\underbrace{\boldsymbol{q}_i \odot \boldsymbol{\gamma}_{\mathrm{key}, i}}_{\tilde{\boldsymbol{q}}_i\text{ 预乘一次}}\big)^\top \boldsymbol{b}_j \cdot \mathrm{rstd}_j$$`,
+            note: "将 q_i 与 γ_key 预先逐元素相乘为 qw，遍历 m 个候选块时无需对每个块重复乘 γ_key。"
+          },
+          {
+            title: "步骤 2：两级算子复合单核融合",
+            eq: String.raw`$$\boldsymbol{h}_i = \sum_{j \in \mathcal{C}_i} \alpha_{i,j} \boldsymbol{b}_j, \qquad \tilde{\boldsymbol{h}}_i = \boldsymbol{\gamma}_{\mathrm{sub}, i} \odot \frac{\boldsymbol{h}_i}{\sqrt{\frac{1}{d}\|\boldsymbol{h}_i\|_2^2 + \epsilon}}$$`,
+            note: "传统分开写需要把 h_i 写回显存再立刻读出做子层 RMSNorm；融合后 h_i 不落盘，直接在芯片寄存器内完成第二次 RMSNorm！"
+          }
+        ],
+        example: {
+          title: "显存带宽节省核算 (ARLoop-1.2B: B·n = 4096, d = 2048, 144 子层)",
+          body: String.raw`单个激活张量大小 $= 4096 \times 2048 \times 2\,\text{B} = 16\,\text{MiB}$。每次融合省去 1 次写 + 1 次读共 $32\,\text{MiB}$ HBM 流量；单步前向 $144$ 个子层累计省去 $144 \times 32\,\text{MiB} = \mathbf{4.5\,\text{GiB}}$ 显存带宽往返！`
+        }
+      },
+
+      "block-partial-accum": {
+        latexCopy: String.raw`\boldsymbol{p}_u^{(k)} = \sum_{v=1}^{u} \boldsymbol{z}_{(k-1)S + v} \;\; (1 \le u < S), \qquad \mathcal{C}_i = \big(\boldsymbol{b}_0, \boldsymbol{b}_1, \dots, \boldsymbol{b}_{k-1}, \boldsymbol{p}_u^{(k)}\big)`,
+        dims: [
+          [String.raw`$k = \lfloor i / S \rfloor + 1$`, "当前正在构建的残差块编号"],
+          [String.raw`$u = i \bmod S \in \{0, \dots, S-1\}$`, "当前块内已完成累加的子层个数"],
+          [String.raw`$\boldsymbol{p}_u^{(k)} \in \mathbb{R}^{B \times n \times d}$`, "橙色框 Current Partial Block 张量"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：块内部分和线性递推",
+            eq: String.raw`$$\boldsymbol{p}_{1}^{(k)} = \boldsymbol{z}_{(k-1)S + 1}, \qquad \boldsymbol{p}_{u}^{(k)} = \boldsymbol{p}_{u-1}^{(k)} + \boldsymbol{z}_{(k-1)S + u}, \quad u = 2, \dots, S$$`,
+            note: "在同一个块内部，连续子层的更新量直接做单位系数加法累加，不额外增加候选源槽位。"
+          },
+          {
+            title: "步骤 2：任一子层 i 时刻可见的动态候选集构造",
+            eq: String.raw`$$\mathcal{C}_i = \begin{cases} (\boldsymbol{b}_0, \boldsymbol{b}_1, \dots, \boldsymbol{b}_{k-1}), & u = 0 \text{ (新块刚开启，尚无部分和)} \\ (\boldsymbol{b}_0, \boldsymbol{b}_1, \dots, \boldsymbol{b}_{k-1}, \boldsymbol{p}_u^{(k)}), & 1 \le u < S \text{ (含当前块内部分和)} \end{cases}$$`,
+            note: "这保证了即使在块内部，FFN 子层也总能立刻读到紧邻前一个 Self-Attn 子层刚刚算出的增量！"
+          }
+        ],
+        example: {
+          title: "对应论文 Figure 2(a) (S = 2) 四步候选托盘精确追踪",
+          body: String.raw`• <b>Loop 1 · Self-Attn 前 ($k=1, u=0$)</b>：$\mathcal{C}_0 = (\boldsymbol{b}_0)$；算完得 $\boldsymbol{p}_1^{(1)} = \boldsymbol{z}_1$；<br>• <b>Loop 1 · FFN 前 ($k=1, u=1$)</b>：$\mathcal{C}_1 = (\boldsymbol{b}_0, \boldsymbol{z}_1)$；算完得 $\boldsymbol{p}_2^{(1)} = \boldsymbol{z}_1 + \boldsymbol{z}_2 \to$ 满 $S=2$ 封存为 $\boldsymbol{b}_1$；<br>• <b>Loop 2 · Self-Attn 前 ($k=2, u=0$)</b>：$\mathcal{C}_2 = (\boldsymbol{b}_0, \boldsymbol{b}_1)$；算完得 $\boldsymbol{p}_1^{(2)} = \boldsymbol{z}_3$；<br>• <b>Loop 2 · FFN 前 ($k=2, u=1$)</b>：$\mathcal{C}_3 = (\boldsymbol{b}_0, \boldsymbol{b}_1, \boldsymbol{z}_3)$。`
+        }
+      },
+
+      "block-close-fn": {
+        latexCopy: String.raw`\boldsymbol{b}_k = \sum_{j=(k-1)S + 1}^{kS} \boldsymbol{z}_j, \qquad \text{Close Trigger: } \ell_{\mathrm{eff}} > 0 \;\land\; \left(\ell_{\mathrm{eff}} \bmod \frac{S}{2} = 0\right)`,
+        dims: [
+          [String.raw`$\boldsymbol{b}_k \in \mathbb{R}^{B \times n \times d}$`, "第 k 个闭合封存的完整残差块 (公式 4)"],
+          [String.raw`$\ell_{\mathrm{eff}} \in \{0, \dots, LR-1\}$`, "当前展开有效 Transformer 层索引"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：分块残差表征闭合公式 (论文公式 4)",
+            eq: String.raw`$$\boldsymbol{b}_k = \boldsymbol{p}_S^{(k)} = \sum_{j=(k-1)S + 1}^{kS} \boldsymbol{z}_j, \quad k = 1, \dots, \frac{2LR}{S}$$`,
+            note: "一旦封存为 b_k，该张量在后续所有循环深度中保持只读不可变，作为稳定的历史深度记忆源。"
+          },
+          {
+            title: "步骤 2：存储源数量与深度注意力计算量压缩比",
+            eq: String.raw`$$|\mathcal{B}_{\mathrm{full\_sublayer}}| = 2LR + 1 \;\;\xrightarrow{\text{分块压缩 } S}\;\; |\mathcal{B}_{\mathrm{block}}| = \frac{2LR}{S} + 1$$`,
+            note: "将候选源数量与跨深度路由带宽开销同步降低为原来的约 1/S！"
+          }
+        ],
+        example: {
+          title: "数值算例：ARLoop-1.2B (2LR = 144, S = 24) 压缩效果",
+          body: String.raw`若逐子层存源，末端需在 $144 + 1 = 145$ 个 <code>[B, n, d]</code> 大张量上做深度注意力；采用 $S=24$ 分块后，全网 $3$ 轮循环总共仅封存 $144 / 24 = \mathbf{6}$ 个残差块（加上 $\boldsymbol{b}_0$ 共 $7$ 个源），HBM 读取量直降 <b>$20.7\times$</b>！`
+        }
+      },
+
+      "arloop-unshared-queries": {
+        latexCopy: String.raw`\Theta_{\mathrm{AttnRes}} = \{(\boldsymbol{q}_i, \boldsymbol{\gamma}_i)\}_{i=0}^{2LR-1} \cup \{(\boldsymbol{q}_{\mathrm{final}}, \boldsymbol{\gamma}_{\mathrm{final}})\}, \qquad \boldsymbol{q}_i^{(0)} = \mathbf{0} \implies \alpha_{i,j}^{(0)} = \frac{1}{|\mathcal{C}_i|}`,
+        dims: [
+          [String.raw`$\boldsymbol{Q}_{\mathrm{depth}} \in \mathbb{R}^{2LR \times d}$`, "全体有效子层独立查询矩阵 (self.attnres_queries)"],
+          [String.raw`$\Delta P_{\mathrm{AttnRes}} = (2LR + 1) \times 2d$`, "深度注意力机制引入的全部新增参数量"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：同一物理层在不同循环轮次的路由自由度解耦",
+            eq: String.raw`$$i_1 = 2\ell, \;\; i_2 = 2(L + \ell) \implies \theta_{i_1} = \theta_{i_2} = \theta_{2\ell}, \quad \text{但 } \boldsymbol{q}_{i_1} \neq \boldsymbol{q}_{i_2}$$`,
+            note: "物理变换矩阵跨循环共享，而路由查询向量不共享，赋予每一轮循环『用同一把算子工具加工不同深度原料』的能力。"
+          },
+          {
+            title: "步骤 2：零初始化的精确数学性质证明",
+            eq: String.raw`$$\boldsymbol{q}_i = \mathbf{0} \implies s_{i,j}^{(t)} = \mathbf{0}^\top \boldsymbol{k}_{j,t} = 0 \;\; (\forall j) \implies \alpha_{i,j}^{(t)} = \frac{e^0}{\sum_{u=1}^{|\mathcal{C}_i|} e^0} = \frac{1}{|\mathcal{C}_i|}$$`,
+            note: "训练第 0 步时，所有深度注意力严格退化为对可用残差块的均匀算术平均，防止随机初始化导致深层梯度偏置震荡！"
+          }
+        ],
+        example: {
+          title: "新增参数量精确核算 (以 ARLoop-1.2B 为例)",
+          body: String.raw`已知 $L=24, R=3 \implies 2LR = 144$，$d = 2048$：<br>$\Delta P = (144 + 1) \times (2048_{\text{query}} + 2048_{\text{norm}}) = 145 \times 4096 = \mathbf{593{,}920} \approx 0.59\text{M}$ 参数，仅占 $1.2\text{B}$ 总参数量的 <b>$0.049\%$</b>！`
+        }
+      },
+
+      "arloop-loop-step": {
+        latexCopy: String.raw`\ell_{\mathrm{eff}} = \lfloor i / 2 \rfloor, \quad r = \lfloor \ell_{\mathrm{eff}} / L \rfloor, \quad \ell_{\mathrm{phys}} = \ell_{\mathrm{eff}} \bmod L, \quad \mathrm{type}(i) = \begin{cases}\mathrm{Attn}, & i \text{ even}\\\mathrm{FFN}, & i \text{ odd}\end{cases}`,
+        dims: [
+          [String.raw`$i \in \{0, 1, \dots, 2LR - 1\}$`, "全局展开子层索引 (代码中的 sublayer_idx)"],
+          [String.raw`$\ell_{\mathrm{phys}} \in \{0, \dots, L - 1\}$`, "取模映射到的共享物理层索引"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：展开子层索引 i 的四元组整数分解",
+            eq: String.raw`$$\ell_{\mathrm{eff}} = \left\lfloor \frac{i}{2} \right\rfloor, \qquad r = \left\lfloor \frac{\ell_{\mathrm{eff}}}{L} \right\rfloor, \qquad \ell_{\mathrm{phys}} = \ell_{\mathrm{eff}} \bmod L, \qquad m = i \bmod 2$$`,
+            note: "通过整除与取模运算，用单一计数器 i 同时驱动：1) 独立查询 q_i；2) 共享权重 h[ℓ_phys]；3) 独立 KV 槽位 ℓ_eff。"
+          },
+          {
+            title: "步骤 2：单步完整更新方程",
+            eq: String.raw`$$\tilde{\boldsymbol{h}}_i = \mathrm{FusedAttnRes}\big(\boldsymbol{q}_i,\, \mathcal{C}_i;\, \boldsymbol{\gamma}_{\mathrm{key}, i},\, \boldsymbol{\gamma}_{\mathrm{sub}, \ell_{\mathrm{phys}}, m}\big), \qquad \boldsymbol{z}_{i+1} = f_{\ell_{\mathrm{phys}}, m}(\tilde{\boldsymbol{h}}_i)$$`,
+            note: "m=0 调用 h[ℓ_phys].attn，m=1 调用 h[ℓ_phys].mlp。"
+          }
+        ],
+        example: {
+          title: "论文 Figure 2(a) (L = 1, R = 2) 索引分解核对表",
+          body: String.raw`• $i=0 \implies \ell_{\mathrm{eff}}=0,\; r=0\text{ (Loop 1)},\; \ell_{\mathrm{phys}}=0,\; m=0$（调 $\boldsymbol{q}_1$ + 共享 <code>h[0].attn</code> + <code>KV[0]</code>）；<br>• $i=1 \implies \ell_{\mathrm{eff}}=0,\; r=0\text{ (Loop 1)},\; \ell_{\mathrm{phys}}=0,\; m=1$（调 $\boldsymbol{q}_2$ + 共享 <code>h[0].mlp</code>）；<br>• $i=2 \implies \ell_{\mathrm{eff}}=1,\; r=1\text{ (Loop 2)},\; \ell_{\mathrm{phys}}=0,\; m=0$（调 $\boldsymbol{q}_3$ + 复用 <code>h[0].attn</code> + <code>KV[1]</code>）；<br>• $i=3 \implies \ell_{\mathrm{eff}}=1,\; r=1\text{ (Loop 2)},\; \ell_{\mathrm{phys}}=0,\; m=1$（调 $\boldsymbol{q}_4$ + 复用 <code>h[0].mlp</code>）。`
+        }
+      },
+
+      "arloop-final-head": {
+        latexCopy: String.raw`\boldsymbol{h}_{\mathrm{rec}} = \sum_{\boldsymbol{b}_j \in \mathcal{C}_{\mathrm{final}}} \mathrm{Softmax}_j\!\big(\boldsymbol{q}_{\mathrm{final}}^\top \mathrm{RMSNorm}_{\mathrm{final}}(\boldsymbol{b}_j)\big)\,\boldsymbol{b}_j, \qquad \boldsymbol{y} = \mathrm{RMSNorm}_f(\boldsymbol{h}_{\mathrm{rec}})\boldsymbol{W}_E^\top`,
+        dims: [
+          [String.raw`$\mathcal{C}_{\mathrm{final}}$`, "全部 R 轮循环结束后的最终候选块集合 (B 或 B_W)"],
+          [String.raw`$\boldsymbol{q}_{\mathrm{final}} \in \mathbb{R}^d$`, "输出头前专用的最终深度聚合查询向量"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：最终跨循环深度注意力汇聚 (Appendix A.1)",
+            eq: String.raw`$$\alpha_{\mathrm{final}, j}^{(t)} = \mathrm{Softmax}_{\boldsymbol{b}_j \in \mathcal{C}_{\mathrm{final}}}\!\Big(\boldsymbol{q}_{\mathrm{final}}^\top \mathrm{RMSNorm}_{\mathrm{final}}(\boldsymbol{b}_{j,t})\Big), \qquad \boldsymbol{h}_{\mathrm{rec}, t} = \sum_{\boldsymbol{b}_j \in \mathcal{C}_{\mathrm{final}}} \alpha_{\mathrm{final}, j}^{(t)} \boldsymbol{b}_{j,t}$$`,
+            note: "注意此处不融合子层 Norm（output_rms_weight=None），因为紧接着由顶层独立的 ln_f 接管归一化。"
+          },
+          {
+            title: "步骤 2：顶层 RMSNorm 与词表对数似然投影",
+            eq: String.raw`$$\boldsymbol{y}_t = \mathrm{RMSNorm}_f(\boldsymbol{h}_{\mathrm{rec}, t}) \boldsymbol{W}_E^\top \in \mathbb{R}^{|V|}$$`,
+            note: "实测在 0.6B/1.2B 模型中，最终层约 91.8% 权重聚焦于最后一轮循环末尾块，同时保留对词嵌入锚点 b₀ 的直接跳跃读取。"
+          }
+        ],
+        example: {
+          title: "为什么不能直接只拿最后一个块 b_m 送入 LMHead？",
+          body: String.raw`因为每个残差块 $\boldsymbol{b}_k = \sum_{j=(k-1)S+1}^{kS} \boldsymbol{z}_j$ 只包含该块内 $S$ 个子层的<b>增量之和</b>（不含 $\boldsymbol{b}_0$ 和前序块特征）！必须通过 $\boldsymbol{q}_{\mathrm{final}}$ 做最后一次跨块注意力汇聚，才能组合成完整的最终语义表示 $\boldsymbol{h}_{\mathrm{rec}}$。`
+        }
+      },
+
+      "sliding-window-select": {
+        latexCopy: String.raw`\mathcal{B} = \{\boldsymbol{b}_0, \boldsymbol{b}_1, \dots, \boldsymbol{b}_m\}, \qquad \mathcal{B}_W = \{\boldsymbol{b}_0\} \cup \big\{\boldsymbol{b}_j \;\big|\; \max(1, m - W + 1) \le j \le m\big\}`,
+        dims: [
+          [String.raw`$m \ge 0$`, "当前深度已生成的残差块上界下标 (含当前 partial 块)"],
+          [String.raw`$W \in \mathbb{Z}^+$`, "保留的近期残差块窗口大小 (论文 R > 2 默认 W = 3)"],
+          [String.raw`$|\mathcal{B}_W| = \min(m + 1, W + 1)$`, "裁剪后实际参与深度 Softmax 的源张量个数"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：滑动窗口候选下标集合计算",
+            eq: String.raw`$$j_{\mathrm{start}} = \max(1,\; m - W + 1), \qquad \mathcal{I}_W = \{0\} \cup \{j_{\mathrm{start}},\, j_{\mathrm{start}}+1,\, \dots,\, m\}$$`,
+            note: "下标 0 (词嵌入锚点 b₀) 被无条件并入集合，绝不会随深度推进被滑出窗口！"
+          },
+          {
+            title: "步骤 2：限制在子集 B_W 上的局部深度注意力",
+            eq: String.raw`$$\alpha_{i,j}^{(t)} = \frac{\exp\!\big(\boldsymbol{q}_i^\top \mathrm{Norm}(\boldsymbol{b}_{j,t})\big)}{\sum_{u \in \mathcal{I}_W} \exp\!\big(\boldsymbol{q}_i^\top \mathrm{Norm}(\boldsymbol{b}_{u,t})\big)} \;\; (j \in \mathcal{I}_W), \qquad \boldsymbol{h}_{i,t} = \sum_{j \in \mathcal{I}_W} \alpha_{i,j}^{(t)} \boldsymbol{b}_{j,t}$$`,
+            note: "对于被滑出的下标 j ∉ I_W，等效于令其注意力权重恒为 0，且在显存层面完全跳过加载。"
+          }
+        ],
+        example: {
+          title: "代入论文 Figure 2(c) 参数验算 (m = 5, W = 3)",
+          body: String.raw`已知全集 $\mathcal{B} = \{\boldsymbol{b}_0, \boldsymbol{b}_1, \boldsymbol{b}_2, \boldsymbol{b}_3, \boldsymbol{b}_4, \boldsymbol{b}_5\}$（共 6 个源）：<br>1) 窗口起点：$j_{\mathrm{start}} = \max(1,\, 5 - 3 + 1) = \max(1, 3) = 3$；<br>2) 保留下标集：$\mathcal{I}_3 = \{0\} \cup \{3, 4, 5\} = \{0, 3, 4, 5\}$；<br>3) 得到 $\mathcal{B}_3 = \{\boldsymbol{b}_0, \boldsymbol{b}_3, \boldsymbol{b}_4, \boldsymbol{b}_5\}$（$\boldsymbol{b}_1, \boldsymbol{b}_2$ 被精确剪除，与原图 Fig. 2c 完全一致！）。`
+        }
+      },
+
+      "triton-online-softmax": {
+        latexCopy: String.raw`m^{(t)} = \max(m^{(t-1)}, s_t), \quad \rho_t = e^{m^{(t-1)} - m^{(t)}}, \quad d^{(t)} = d^{(t-1)}\rho_t + e^{s_t - m^{(t)}}, \quad \boldsymbol{o}^{(t)} = \boldsymbol{o}^{(t-1)}\rho_t + e^{s_t - m^{(t)}}\boldsymbol{b}_t`,
+        dims: [
+          [String.raw`$m^{(t)} \in \mathbb{R}$`, "遍历至第 t 个候选源时的运行最大 Logit"],
+          [String.raw`$d^{(t)} \in \mathbb{R}^+$`, "以 m^{(t)} 为基准缩放的运行指数分母累加器"],
+          [String.raw`$\boldsymbol{o}^{(t)} \in \mathbb{R}^d$`, "寄存器内维护的运行加权分子向量"]
+        ],
+        steps: [
+          {
+            title: "步骤 1：单遍流式 Online Softmax 递推更新 (无需二次读取 b_t)",
+            eq: String.raw`$$m^{(0)} = -\infty,\;\; d^{(0)} = 0,\;\; \boldsymbol{o}^{(0)} = \mathbf{0}$$
+            $$m^{(t)} = \max\!\big(m^{(t-1)}, s_t\big), \qquad \rho_t = \exp\!\big(m^{(t-1)} - m^{(t)}\big), \qquad p_t = \exp\!\big(s_t - m^{(t)}\big)$$
+            $$d^{(t)} = d^{(t-1)} \cdot \rho_t + p_t, \qquad \boldsymbol{o}^{(t)} = \boldsymbol{o}^{(t-1)} \cdot \rho_t + p_t \cdot \boldsymbol{b}_t$$`,
+            note: "每当遇到更大的新分数 s_t 时，缩放因子 ρ_t = exp(m_old - m_new) 自动将此前累积的分母和分子向量同步修正到新基准下！"
+          },
+          {
+            title: "步骤 2：循环结束归一化并原地融合输出 RMSNorm (代数等价性证明)",
+            eq: String.raw`$$\boldsymbol{h}_i = \frac{\boldsymbol{o}^{(M)}}{d^{(M)}} = \frac{\sum_{t=1}^{M} \exp(s_t - m^{(M)})\,\boldsymbol{b}_t}{\sum_{t=1}^{M} \exp(s_t - m^{(M)})} = \sum_{t=1}^{M} \mathrm{Softmax}_t(s)\,\boldsymbol{b}_t$$`,
+            note: "分子分母中的公因子 exp(-m^{(M)}) 精确约掉，单遍扫描在数学上与两遍标准 Softmax 100% 严格等价，而每个候选块仅从 HBM 读取一次！"
+          }
+        ],
+        example: {
+          title: "Online Softmax 逐步重缩放手算演示 (s = [1.0, 3.0], 标量源 b = [10, 20])",
+          body: String.raw`• <b>读第 1 块 ($s_1=1.0, b_1=10$)</b>：$m^{(1)}=1.0,\; p_1=e^0=1,\; d^{(1)}=1.0,\; o^{(1)}=10.0$；<br>• <b>读第 2 块 ($s_2=3.0, b_2=20$)</b>：$m^{(2)}=\max(1,3)=3.0$，重缩放因子 $\rho_2 = e^{1-3} = e^{-2} \approx 0.1353$，$p_2 = e^{3-3} = 1.0$；<br>&nbsp;&nbsp;$d^{(2)} = 1.0 \times 0.1353 + 1.0 = 1.1353$，$o^{(2)} = 10.0 \times 0.1353 + 1.0 \times 20 = 21.353$；<br>• <b>最终相除</b>：$h = 21.353 / 1.1353 \approx \mathbf{18.808}$（与标准两遍公式 $\frac{e^1\cdot 10 + e^3\cdot 20}{e^1 + e^3} = 18.808$ 分毫不差！）。`
+        }
+      }
+    };
+
+    function renderMathPanelHtml(codeId) {
+      const m = MATH_ENTRIES[codeId];
+      if (!m) return `<div class="math-step-card">暂无该模块的公式拆解。</div>`;
+
+      const dimsHtml = m.dims.map(([sym, desc]) => `
+        <div class="math-dim-item">
+          <div class="math-dim-sym">${sym}</div>
+          <div class="math-dim-desc">${desc}</div>
+        </div>
+      `).join("");
+
+      const stepsHtml = m.steps.map(st => `
+        <div class="math-step-card">
+          <div class="math-step-title">${st.title}</div>
+          <div class="math-step-eq">${st.eq}</div>
+          <div class="math-step-note">${st.note}</div>
+        </div>
+      `).join("");
+
+      const exHtml = m.example ? `
+        <div class="math-example-box">
+          <div class="math-example-title">${m.example.title}</div>
+          <div class="math-example-body">${m.example.body}</div>
+        </div>
+      ` : "";
+
+      return `
+        <div>
+          <div class="math-section-label">符号与张量维度定义</div>
+          <div class="math-dims-list">${dimsHtml}</div>
+        </div>
+        <div>
+          <div class="math-section-label">分步数学公式计算流程</div>
+          <div style="display:flex; flex-direction:column; gap:0.65rem;">${stepsHtml}</div>
+        </div>
+        ${exHtml}
+      `;
+    }
+
+    function typesetMathInContainer(el) {
+      if (!el) return;
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // =========================================================================
     // 3. CLICK-TO-CODE CONTROLLER (WITH EXACT NODE HIGHLIGHT & AUTO-SCROLL!)
     // =========================================================================
     let activeCodeId = "embed-wte";
     let activeNodeId = "std-node-embed";
     let activeNodeLabel = "词嵌入 h₀ = wte(x)";
-    let activeTab = "readable";
+    let activeTab = "readable"; // "readable" | "repo" | "math"
 
     function selectModuleCode(codeId, opts = {}) {
       const entry = CODE_ENTRIES[codeId];
@@ -2409,24 +3019,39 @@ return rms_norm(h_i, sublayer_in_norm_weight)  # 融合输出给 Self-Attn 或 F
       const mapEl = document.getElementById("code-mapping");
       const readableBody = document.getElementById("code-readable-body");
       const repoBody = document.getElementById("code-repo-body");
+      const mathBody = document.getElementById("math-panel-body");
       const expEl = document.getElementById("code-explanation");
       const inspector = document.getElementById("desktop-code-inspector");
+      const copyBtn = document.getElementById("copy-code-btn");
 
       titleEl.textContent = opts.customTitle || entry.title;
       pathEl.textContent = entry.filepath;
+      copyBtn.textContent = activeTab === "math" ? "复制公式" : "复制代码";
       mapEl.innerHTML = entry.mappings
         .map(([sym, codeVar]) => `<span class="map-pair"><b>${escapeHtml(sym)}</b> → <span>${escapeHtml(codeVar)}</span></span>`)
         .join("");
 
       readableBody.innerHTML = renderCodeBlock(entry.readable, entry.readableStartLine, entry.readableHighlights);
       repoBody.innerHTML = renderCodeBlock(entry.repo, entry.repoStartLine, entry.repoHighlights);
+      mathBody.innerHTML = renderMathPanelHtml(codeId);
+      typesetMathInContainer(mathBody);
       expEl.textContent = opts.customExplanation || entry.explanation;
 
       // Sync Mobile Dialog
       document.getElementById("mobile-code-title").textContent = titleEl.textContent;
       document.getElementById("mobile-code-filepath").textContent = entry.filepath;
-      document.getElementById("mobile-code-body").innerHTML =
-        activeTab === "readable" ? readableBody.innerHTML : repoBody.innerHTML;
+      const mobilePre = document.getElementById("mobile-code-pre");
+      const mobileMath = document.getElementById("mobile-math-body");
+      if (activeTab === "math") {
+        mobilePre.hidden = true;
+        mobileMath.hidden = false;
+        mobileMath.innerHTML = mathBody.innerHTML;
+      } else {
+        mobileMath.hidden = true;
+        mobilePre.hidden = false;
+        document.getElementById("mobile-code-body").innerHTML =
+          activeTab === "readable" ? readableBody.innerHTML : repoBody.innerHTML;
+      }
       document.getElementById("mobile-code-explanation").textContent = expEl.textContent;
 
       // Highlight ONLY the exact clicked node / chip / formula card
@@ -2440,21 +3065,26 @@ return rms_norm(h_i, sublayer_in_norm_weight)  # 融合输出给 Self-Attn 或 F
         el.classList.toggle("is-active", el.dataset.nodeId === activeNodeId);
       });
 
-      // Flash right-hand code panel & scroll highlighted code line into center view
+      // Flash right-hand code panel & scroll highlighted code line (or top of math panel) into view
       inspector.classList.remove("flash-update");
       void inspector.offsetWidth;
       inspector.classList.add("flash-update");
 
-      const visiblePanel = document.getElementById(activeTab === "readable" ? "panel-readable" : "panel-repo");
-      if (visiblePanel) {
-        const firstHl = visiblePanel.querySelector(".code-line.hl");
-        if (firstHl) {
-          const panelRect = visiblePanel.getBoundingClientRect();
-          const lineRect = firstHl.getBoundingClientRect();
-          const targetScroll = visiblePanel.scrollTop + (lineRect.top - panelRect.top) - (panelRect.height * 0.28);
-          visiblePanel.scrollTo({ top: Math.max(0, targetScroll), behavior: "smooth" });
-        } else {
-          visiblePanel.scrollTop = 0;
+      if (activeTab === "math") {
+        const pMath = document.getElementById("panel-math");
+        if (pMath) pMath.scrollTop = 0;
+      } else {
+        const visiblePanel = document.getElementById(activeTab === "readable" ? "panel-readable" : "panel-repo");
+        if (visiblePanel) {
+          const firstHl = visiblePanel.querySelector(".code-line.hl");
+          if (firstHl) {
+            const panelRect = visiblePanel.getBoundingClientRect();
+            const lineRect = firstHl.getBoundingClientRect();
+            const targetScroll = visiblePanel.scrollTop + (lineRect.top - panelRect.top) - (panelRect.height * 0.28);
+            visiblePanel.scrollTo({ top: Math.max(0, targetScroll), behavior: "smooth" });
+          } else {
+            visiblePanel.scrollTop = 0;
+          }
         }
       }
 
@@ -2488,55 +3118,67 @@ return rms_norm(h_i, sublayer_in_norm_weight)  # 融合输出给 Self-Attn 或 F
       });
     });
 
-    // Tabs in Right Code Inspector
-    const tabReadable = document.getElementById("tab-readable");
-    const tabRepo = document.getElementById("tab-repo");
-    const panelReadable = document.getElementById("panel-readable");
-    const panelRepo = document.getElementById("panel-repo");
+    // Tabs in Right Code Inspector (3 Tabs: Readable PyTorch | Repo Source | Math Formula)
+    const TAB_ORDER = ["readable", "repo", "math"];
+    const TAB_ELS = {
+      readable: document.getElementById("tab-readable"),
+      repo: document.getElementById("tab-repo"),
+      math: document.getElementById("tab-math")
+    };
+    const PANEL_ELS = {
+      readable: document.getElementById("panel-readable"),
+      repo: document.getElementById("panel-repo"),
+      math: document.getElementById("panel-math")
+    };
 
     function activateCodeTab(which) {
+      if (!TAB_ELS[which]) return;
       activeTab = which;
-      const isReadable = which === "readable";
-      tabReadable.setAttribute("aria-selected", String(isReadable));
-      tabRepo.setAttribute("aria-selected", String(!isReadable));
-      if (isReadable) {
-        panelReadable.removeAttribute("hidden");
-        panelReadable.setAttribute("tabindex", "0");
-        panelRepo.setAttribute("hidden", "until-found");
-        panelRepo.removeAttribute("tabindex");
-      } else {
-        panelRepo.removeAttribute("hidden");
-        panelRepo.setAttribute("tabindex", "0");
-        panelReadable.setAttribute("hidden", "until-found");
-        panelReadable.removeAttribute("tabindex");
+      for (const key of TAB_ORDER) {
+        const selected = key === which;
+        TAB_ELS[key].setAttribute("aria-selected", String(selected));
+        if (selected) {
+          PANEL_ELS[key].removeAttribute("hidden");
+          PANEL_ELS[key].setAttribute("tabindex", "0");
+        } else {
+          PANEL_ELS[key].setAttribute("hidden", "until-found");
+          PANEL_ELS[key].removeAttribute("tabindex");
+        }
       }
       selectModuleCode(activeCodeId, { nodeId: activeNodeId, label: activeNodeLabel });
     }
 
-    tabReadable.addEventListener("click", () => activateCodeTab("readable"));
-    tabRepo.addEventListener("click", () => activateCodeTab("repo"));
-    panelReadable.addEventListener("beforematch", () => activateCodeTab("readable"));
-    panelRepo.addEventListener("beforematch", () => activateCodeTab("repo"));
+    for (const key of TAB_ORDER) {
+      TAB_ELS[key].addEventListener("click", () => activateCodeTab(key));
+      PANEL_ELS[key].addEventListener("beforematch", () => activateCodeTab(key));
+    }
 
     document.querySelector(".code-tablist").addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        const next = activeTab === "readable" ? "repo" : "readable";
-        activateCodeTab(next);
-        (next === "readable" ? tabReadable : tabRepo).focus();
+        const curIdx = TAB_ORDER.indexOf(activeTab);
+        const delta = e.key === "ArrowRight" ? 1 : -1;
+        const nextKey = TAB_ORDER[(curIdx + delta + TAB_ORDER.length) % TAB_ORDER.length];
+        activateCodeTab(nextKey);
+        TAB_ELS[nextKey].focus();
       }
     });
 
-    // Copy code button
+    // Copy code / LaTeX button
     document.getElementById("copy-code-btn").addEventListener("click", async () => {
       const entry = CODE_ENTRIES[activeCodeId];
       if (!entry) return;
-      const raw = activeTab === "readable" ? entry.readable : entry.repo;
+      const mathEntry = MATH_ENTRIES[activeCodeId];
+      const raw = activeTab === "math"
+        ? (mathEntry ? mathEntry.latexCopy : "")
+        : (activeTab === "readable" ? entry.readable : entry.repo);
       try {
         await navigator.clipboard.writeText(raw);
         const btn = document.getElementById("copy-code-btn");
         btn.textContent = "已复制 ✓";
-        setTimeout(() => { btn.textContent = "复制代码"; }, 1400);
+        setTimeout(() => {
+          btn.textContent = activeTab === "math" ? "复制公式" : "复制代码";
+        }, 1400);
       } catch {}
     });
 
