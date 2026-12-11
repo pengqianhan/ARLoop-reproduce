@@ -846,154 +846,161 @@
             <button type="button" class="mod-chip" data-node-id="std-chip-head" data-code-id="std-gpt-forward" data-label="整网复合 ln_f + LMHead">ln_f → LMHead</button>
           </div>
           <div class="svg-canvas">
-            <svg viewBox="0 0 760 455" role="img" aria-label="标准 PreNorm Transformer 自底向上架构图与展开等权累加对比">
+            <svg viewBox="0 0 760 548" role="img" aria-label="GPT-2 经典竖向主轴风格的标准 PreNorm Transformer 架构图">
               <defs>
                 <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
                 </marker>
                 <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
                 </marker>
-                <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+                <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
                 </marker>
               </defs>
 
-              <!-- Left Half: Upward Architecture matching Paper Fig. 2 orientation -->
-              <rect x="12" y="10" width="446" height="435" rx="10" fill="rgba(148,163,184,0.06)" stroke="#94a3b8" stroke-dasharray="5 3"/>
-              <text x="24" y="31" font-size="12.5" font-weight="700" fill="currentColor">(a) 标准非循环 PreNorm Transformer (L=2 层 = 4 个独立参数子层)</text>
+              <!-- Top Output Logits (above outer model shell, cx = 224) -->
+              <text x="224" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Output logits y ∈ ℝⁿˣ|V|</text>
+              <line x1="224" y1="52" x2="224" y2="24" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arr-dark)"/>
 
-              <!-- Top Output: ln_f -> LMHead -> y -->
-              <g class="svg-node" data-node-id="std-node-head" data-code-id="std-gpt-forward" data-label="标准 GPT 最终归一化 ln_f 与 LMHead">
-                <rect class="node-box" x="124" y="46" width="216" height="36" rx="7" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
-                <text x="232" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">ln_f(h₄) → LMHead → 输出 logits y</text>
+              <!-- GPT-2 Style Outer Rounded Gray Model Shell (cx = 224) -->
+              <rect x="86" y="38" width="276" height="426" rx="22" fill="#e2e7ef" stroke="#334155" stroke-width="1.8"/>
+
+              <!-- Tied Output Layer (LMHead) -->
+              <g class="svg-node" data-node-id="std-node-head" data-code-id="std-gpt-forward" data-label="Tied output layer (LMHead): 词表权重绑定投影">
+                <rect class="node-box" x="134" y="52" width="180" height="28" rx="9" fill="#ffffff" stroke="#1e293b" stroke-width="1.7"/>
+                <text x="224" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Tied output layer (LMHead)</text>
+              </g>
+              <line x1="224" y1="94" x2="224" y2="82" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Final RMSNorm (ln_f) -->
+              <g class="svg-node" data-node-id="std-node-norm3" data-code-id="rmsnorm-module" data-label="Final RMSNorm (ln_f): 输出头前最终归一化">
+                <rect class="node-box" x="148" y="94" width="152" height="28" rx="9" fill="#ffffff" stroke="#1e293b" stroke-width="1.7"/>
+                <text x="224" y="112" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Final RMSNorm (ln_f)</text>
+              </g>
+              <line x1="224" y1="145" x2="224" y2="124" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- GPT-2 Style Inner Slate-Blue Transformer Layer Shell (L x) -->
+              <rect x="112" y="132" width="224" height="266" rx="18" fill="#b8cde2" stroke="#1e293b" stroke-width="1.8"/>
+
+              <!-- L x Curly Brace Annotation on Bottom-Left (Raschka signature!) -->
+              <path d="M 106 352 C 98 352, 98 365, 91 368 C 98 371, 98 384, 106 384" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+              <text x="84" y="372" text-anchor="end" font-size="13" font-weight="800" fill="#1d4ed8">L ×</text>
+              <text x="84" y="387" text-anchor="end" font-size="9.8" font-weight="600" fill="#475569">独立参数层</text>
+
+              <!-- Sublayer 2 (FFN) along Central Vertical Axis cx = 224 -->
+              <!-- Residual Adder (+) 2 -->
+              <g class="svg-node" data-node-id="std-node-add2" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法 (+): h_{2ℓ} = h_{2ℓ-1} + FFN(RMSNorm(h_{2ℓ-1}))">
+                <circle class="node-box" cx="224" cy="156" r="11" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+                <text x="224" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">+</text>
+              </g>
+              <line x1="224" y1="180" x2="224" y2="169" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Feed Forward Pill -->
+              <g class="svg-node" data-node-id="std-node-ffn1" data-code-id="sublayer-ffn" data-label="Sublayer f_{2ℓ}: Feed Forward (FFN / SwiGLU)">
+                <rect class="node-box" x="142" y="180" width="164" height="30" rx="9" fill="#d5dde8" stroke="#1e293b" stroke-width="1.7"/>
+                <text x="224" y="199" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Feed forward (FFN f₂)</text>
+              </g>
+              <line x1="224" y1="224" x2="224" y2="212" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- RMSNorm 2 Pill -->
+              <g class="svg-node" data-node-id="std-node-norm2" data-code-id="rmsnorm-module" data-label="FFN 前置归一化: RMSNorm 2">
+                <rect class="node-box" x="154" y="224" width="140" height="26" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+                <text x="224" y="241" text-anchor="middle" font-size="10.8" font-weight="600" fill="#0f172a">RMSNorm 2</text>
+              </g>
+              <!-- Spine from Adder 1 to RMSNorm 2 + Right-Side Skip Wire 2 -->
+              <line x1="224" y1="268" x2="224" y2="252" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <path d="M 224 260 L 318 260 L 318 156 L 237 156" fill="none" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Sublayer 1 (Causal Self-Attention) along Central Vertical Axis cx = 224 -->
+              <!-- Residual Adder (+) 1 -->
+              <g class="svg-node" data-node-id="std-node-add1" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法 (+): h_{2ℓ-1} = h_{2ℓ-2} + Attn(RMSNorm(h_{2ℓ-2}))">
+                <circle class="node-box" cx="224" cy="279" r="11" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+                <text x="224" y="283" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">+</text>
+              </g>
+              <line x1="224" y1="303" x2="224" y2="292" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Causal Self-Attention Pill (Dark contrast pill matching Raschka GPT-2!) -->
+              <g class="svg-node" data-node-id="std-node-attn1" data-code-id="sublayer-attn" data-label="Sublayer f_{2ℓ-1}: Causal Self-Attention (MHA / GQA)">
+                <rect class="node-box" x="140" y="303" width="168" height="36" rx="9" fill="#465362" stroke="#0f172a" stroke-width="1.8"/>
+                <text x="224" y="319" text-anchor="middle" font-size="10.8" font-weight="700" fill="#ffffff">Causal self-attention</text>
+                <text x="224" y="332" text-anchor="middle" font-size="9.4" fill="#cbd5e1">RoPE + QK-Norm (f₁)</text>
+              </g>
+              <line x1="224" y1="353" x2="224" y2="341" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- RMSNorm 1 Pill -->
+              <g class="svg-node" data-node-id="std-node-norm1" data-code-id="rmsnorm-module" data-label="Self-Attn 前置归一化: RMSNorm 1">
+                <rect class="node-box" x="154" y="353" width="140" height="26" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+                <text x="224" y="370" text-anchor="middle" font-size="10.8" font-weight="600" fill="#0f172a">RMSNorm 1</text>
               </g>
 
-              <!-- Main Residual Stream Vertical Spine (Left side x=92) -->
-              <line x1="92" y1="398" x2="92" y2="64" stroke="#2563eb" stroke-width="2.8"/>
-              <line x1="92" y1="64" x2="122" y2="64" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arr-blue)"/>
-              <text x="74" y="240" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb" transform="rotate(-90 74 240)">单一主干残差流 h₀ → h₁ → h₂ → h₃ → h₄</text>
+              <!-- Spine from Token Embedding into RMSNorm 1 + Right-Side Skip Wire 1 -->
+              <line x1="224" y1="416" x2="224" y2="381" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <path d="M 224 390 L 318 390 L 318 279 L 237 279" fill="none" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
 
-              <!-- LAYER 2 CONTAINER (i=3, 4; distinct weights θ3, θ4) -->
-              <rect x="114" y="96" width="330" height="136" rx="8" fill="rgba(37,99,235,0.04)" stroke="#93c5fd"/>
-              <text x="434" y="113" text-anchor="end" font-size="10.5" font-weight="700" fill="#1d4ed8">Transformer Layer 2 (全新参数 θ₃, θ₄)</text>
-
-              <!-- Sublayer 4: Layer 2 FFN -->
-              <line x1="92" y1="146" x2="128" y2="146" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="std-node-norm4" data-code-id="rmsnorm-module" data-label="Layer 2 FFN 前置 RMSNorm">
-                <rect class="node-box" x="130" y="130" width="76" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
-                <text x="168" y="150" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Norm(h₃)</text>
-              </g>
-              <line x1="206" y1="146" x2="224" y2="146" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="std-node-ffn2" data-code-id="sublayer-ffn" data-label="Sublayer i=4: FFN (独立参数 θ₄ ≠ θ₂)">
-                <rect class="node-box" x="226" y="128" width="134" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
-                <text x="293" y="145" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">FFN f₄ (独立 θ₄)</text>
-                <text x="293" y="158" text-anchor="middle" font-size="9.5" fill="#6d28d9">产出 z₄ [B, n, d]</text>
-              </g>
-              <path d="M 360 146 L 386 146 L 386 118 L 106 118" fill="none" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arr-blue)"/>
-              <g class="svg-node" data-node-id="std-node-add4" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法: h₄ = h₃ + z₄">
-                <circle class="node-box" cx="92" cy="118" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
-                <text x="92" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">+</text>
+              <!-- Token Embedding Layer -->
+              <g class="svg-node" data-node-id="std-node-embed" data-code-id="embed-wte" data-label="Token embedding layer: h₀ = wte(x) ∈ ℝ^{n×d}">
+                <rect class="node-box" x="130" y="416" width="188" height="30" rx="9" fill="#ffffff" stroke="#1e293b" stroke-width="1.7"/>
+                <text x="224" y="435" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Token embedding (h₀)</text>
               </g>
 
-              <!-- Sublayer 3: Layer 2 Self-Attn -->
-              <line x1="92" y1="204" x2="128" y2="204" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="std-node-norm3" data-code-id="rmsnorm-module" data-label="Layer 2 Attn 前置 RMSNorm">
-                <rect class="node-box" x="130" y="188" width="76" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
-                <text x="168" y="208" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Norm(h₂)</text>
-              </g>
-              <line x1="206" y1="204" x2="224" y2="204" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="std-node-attn2" data-code-id="sublayer-attn" data-label="Sublayer i=3: Self-Attn (独立参数 θ₃ ≠ θ₁)">
-                <rect class="node-box" x="226" y="186" width="134" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
-                <text x="293" y="203" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">Self-Attn f₃ (独立 θ₃)</text>
-                <text x="293" y="216" text-anchor="middle" font-size="9.5" fill="#0369a1">产出 z₃ [B, n, d]</text>
-              </g>
-              <path d="M 360 204 L 386 204 L 386 174 L 106 174" fill="none" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arr-blue)"/>
-              <g class="svg-node" data-node-id="std-node-add3" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法: h₃ = h₂ + z₃">
-                <circle class="node-box" cx="92" cy="174" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
-                <text x="92" y="178" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">+</text>
-              </g>
+              <!-- Outside Bottom: Tokenized text x -->
+              <line x1="224" y1="482" x2="224" y2="448" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <rect x="148" y="482" width="152" height="28" rx="9" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+              <text x="224" y="500" text-anchor="middle" font-size="10.8" font-weight="600" fill="#0f172a">Tokenized text (x)</text>
+              <line x1="224" y1="530" x2="224" y2="512" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <text x="224" y="543" text-anchor="middle" font-size="10.5" fill="currentColor">Input token sequence</text>
 
-              <!-- LAYER 1 CONTAINER (i=1, 2; weights θ1, θ2) -->
-              <rect x="114" y="246" width="330" height="136" rx="8" fill="rgba(37,99,235,0.04)" stroke="#93c5fd"/>
-              <text x="434" y="263" text-anchor="end" font-size="10.5" font-weight="700" fill="#1d4ed8">Transformer Layer 1 (一对子层: θ₁, θ₂)</text>
+              <!-- =============================================================== -->
+              <!-- RIGHT-SIDE RASCHKA-STYLE DOTTED CALLOUTS & BREAKOUT BOXES       -->
+              <!-- =============================================================== -->
 
-              <!-- Sublayer 2: Layer 1 FFN -->
-              <line x1="92" y1="296" x2="128" y2="296" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="std-node-norm2" data-code-id="rmsnorm-module" data-label="Layer 1 FFN 前置 RMSNorm">
-                <rect class="node-box" x="130" y="280" width="76" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
-                <text x="168" y="300" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Norm(h₁)</text>
-              </g>
-              <line x1="206" y1="296" x2="224" y2="296" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="std-node-ffn1" data-code-id="sublayer-ffn" data-label="Sublayer i=2: FFN / SwiGLU (参数 θ₂)">
-                <rect class="node-box" x="226" y="278" width="134" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
-                <text x="293" y="295" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">FFN f₂ (参数 θ₂)</text>
-                <text x="293" y="308" text-anchor="middle" font-size="9.5" fill="#6d28d9">Sublayer i = 2 → z₂</text>
-              </g>
-              <path d="M 360 296 L 386 296 L 386 268 L 106 268" fill="none" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arr-blue)"/>
-              <g class="svg-node" data-node-id="std-node-add2" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法: h₂ = h₁ + z₂">
-                <circle class="node-box" cx="92" cy="268" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
-                <text x="92" y="272" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">+</text>
+              <!-- 1. Dotted Callout: Tied Vocab Projection -->
+              <line x1="314" y1="66" x2="412" y2="44" stroke="#334155" stroke-width="1.6" stroke-dasharray="3 3"/>
+              <text x="418" y="42" font-size="10.8" font-weight="700" fill="currentColor">词表投影 logits y</text>
+              <text x="418" y="57" font-size="10" fill="#64748b">与 Token embedding 共享权重 W_Eᵀ</text>
+
+              <!-- 2. Dotted Breakout Box: Feed Forward Vertical Internal Stack -->
+              <line x1="306" y1="195" x2="416" y2="152" stroke="#334155" stroke-width="1.8" stroke-dasharray="3 3"/>
+              <g class="svg-node" data-node-id="std-node-ffn2" data-code-id="sublayer-ffn" data-label="FFN 内部竖向结构: Linear → ReLU² / SwiGLU → Linear">
+                <rect class="node-box" x="418" y="74" width="212" height="154" rx="16" fill="#e5eaf1" stroke="#334155" stroke-width="1.6" stroke-dasharray="3 3"/>
+                <rect x="454" y="88" width="140" height="26" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+                <text x="524" y="105" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">Linear down-proj</text>
+                <line x1="524" y1="132" x2="524" y2="116" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+
+                <rect x="446" y="132" width="156" height="28" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+                <text x="524" y="150" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">ReLU² / SwiGLU 激活</text>
+                <line x1="524" y1="178" x2="524" y2="162" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+
+                <rect x="454" y="178" width="140" height="26" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+                <text x="524" y="195" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">Linear up-proj</text>
               </g>
 
-              <!-- Sublayer 1: Layer 1 Self-Attn -->
-              <line x1="92" y1="354" x2="128" y2="354" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="std-node-norm1" data-code-id="rmsnorm-module" data-label="Layer 1 Attn 前置 RMSNorm">
-                <rect class="node-box" x="130" y="338" width="76" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
-                <text x="168" y="358" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Norm(h₀)</text>
-              </g>
-              <line x1="206" y1="354" x2="224" y2="354" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="std-node-attn1" data-code-id="sublayer-attn" data-label="Sublayer i=1: CausalSelfAttention (参数 θ₁)">
-                <rect class="node-box" x="226" y="336" width="134" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
-                <text x="293" y="353" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">Self-Attn f₁ (参数 θ₁)</text>
-                <text x="293" y="366" text-anchor="middle" font-size="9.5" fill="#0369a1">Sublayer i = 1 → z₁</text>
-              </g>
-              <path d="M 360 354 L 386 354 L 386 324 L 106 324" fill="none" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arr-blue)"/>
-              <g class="svg-node" data-node-id="std-node-add1" data-code-id="prenorm-block-add" data-label="PreNorm 残差加法: h₁ = h₀ + z₁">
-                <circle class="node-box" cx="92" cy="324" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
-                <text x="92" y="328" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">+</text>
-              </g>
+              <!-- 3. Dotted Callout: PreNorm Right-Side Skip Wire Unrolled Eq.(1) -->
+              <line x1="318" y1="279" x2="416" y2="312" stroke="#b45309" stroke-width="1.8" stroke-dasharray="3 3"/>
+              <g class="svg-node" data-node-id="std-node-unroll" data-code-id="prenorm-block-add" data-label="右侧跳跃线展开公式 (1): h_{2L} = h₀ + Σ 1.0 · z_j">
+                <rect class="node-box" x="418" y="252" width="322" height="208" rx="16" fill="#fffbeb" stroke="#d97706" stroke-width="1.7" stroke-dasharray="4 3"/>
+                <text x="579" y="275" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">右侧跳跃线展开 (Eq. 1 固定单位权重)</text>
 
-              <!-- Bottom Input Embedding h0 -->
-              <g class="svg-node" data-node-id="std-node-embed" data-code-id="embed-wte" data-label="词元嵌入 h₀ = wte(input_ids) ∈ ℝ^{n×d}">
-                <rect class="node-box" x="44" y="398" width="212" height="36" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-                <text x="150" y="420" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">输入词嵌入 h₀ = wte(x) ∈ ℝⁿˣᵈ</text>
+                <!-- Vertical mini-stack of accumulated terms -->
+                <rect x="452" y="288" width="254" height="26" rx="7" fill="#ffffff" stroke="#d97706"/>
+                <text x="579" y="305" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">+ 1.0 · z_(2L)  (顶层 FFN 增量)</text>
+
+                <rect x="452" y="320" width="254" height="26" rx="7" fill="#ffffff" stroke="#d97706"/>
+                <text x="579" y="337" text-anchor="middle" font-size="10.5" font-weight="600" fill="#78350f">+ ⋯ + 1.0 · z₂ + 1.0 · z₁</text>
+
+                <rect x="452" y="352" width="254" height="26" rx="7" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="579" y="369" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">1.0 · h₀  (底部初始词嵌入)</text>
+
+                <text x="579" y="401" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">h_(2L) = h₀ + Σ_(j=1)^(2L) 1 · z_j</text>
+                <text x="579" y="423" text-anchor="middle" font-size="10" fill="#78350f">• L × 层各有独立参数 (θ₁ ≠ θ₂ ≠ … ≠ θ_L)</text>
+                <text x="579" y="441" text-anchor="middle" font-size="10" fill="#78350f">• 所有前序子层输出以系数 1 永久滞留单流中</text>
               </g>
 
-              <!-- Right Half: Unrolled Unit-Weight Accumulation -->
-              <rect x="472" y="10" width="276" height="435" rx="10" fill="rgba(180,83,9,0.05)" stroke="#d97706" stroke-dasharray="5 3"/>
-              <text x="486" y="31" font-size="12.5" font-weight="700" fill="currentColor">(b) Eq.(1) 展开态：固定单位权重 1.0</text>
-              <text x="486" y="50" font-size="10.8" fill="#64748b">h₄ 处无法对早期与近期更新做选择性取舍：</text>
-
-              <g class="svg-node" data-node-id="std-node-unroll" data-code-id="prenorm-block-add" data-label="PreNorm 递推展开：所有历史子层权重恒为 1.0">
-                <rect class="node-box" x="488" y="68" width="244" height="292" rx="8" fill="#ffffff" stroke="#fcd34d" stroke-width="1.6"/>
-
-                <rect x="502" y="84" width="118" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
-                <text x="561" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">z₄ = f₄(Norm(h₃))</text>
-                <text x="634" y="106" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
-
-                <rect x="502" y="136" width="118" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
-                <text x="561" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">z₃ = f₃(Norm(h₂))</text>
-                <text x="634" y="158" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
-
-                <rect x="502" y="188" width="118" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
-                <text x="561" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">z₂ = f₂(Norm(h₁))</text>
-                <text x="634" y="210" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
-
-                <rect x="502" y="240" width="118" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
-                <text x="561" y="262" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">z₁ = f₁(Norm(h₀))</text>
-                <text x="634" y="262" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
-
-                <rect x="502" y="292" width="118" height="36" rx="6" fill="#dbeafe" stroke="#2563eb"/>
-                <text x="561" y="314" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">h₀ (初始词嵌入)</text>
-                <text x="634" y="314" font-size="12" font-weight="700" fill="#b45309">× 1.0 (固定)</text>
-
-                <text x="610" y="348" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">h₄ = h₀ + z₁ + z₂ + z₃ + z₄</text>
-              </g>
-
-              <text x="486" y="388" font-size="10.8" fill="#b45309" font-weight="600">对比看点：</text>
-              <text x="486" y="406" font-size="10.5" fill="currentColor">1. 参数随深度线性增加 (θ₃,θ₄ ≠ θ₁,θ₂)</text>
-              <text x="486" y="424" font-size="10.5" fill="currentColor">2. 所有早期更新以系数 1 永久滞留单流中</text>
+              <!-- 4. Dotted Callout: Embedding dim -->
+              <line x1="318" y1="431" x2="416" y2="492" stroke="#334155" stroke-width="1.6" stroke-dasharray="3 3"/>
+              <text x="422" y="495" font-size="10.8" font-weight="700" fill="currentColor">隐藏状态维度 h_i ∈ ℝⁿˣᵈ</text>
+              <text x="422" y="512" font-size="10" fill="#64748b">1 Transformer Layer = 2 Sublayers (Attn + FFN)</text>
             </svg>
           </div>
           <figcaption>
@@ -1040,90 +1047,145 @@
             <button type="button" class="mod-chip" data-node-id="lp-chip-congest" data-code-id="prenorm-block-add" data-label="PreNormLoop 单一残差流混叠">单流 1.0 累加瓶颈</button>
           </div>
           <div class="svg-canvas">
-            <svg viewBox="0 0 760 365" role="img" aria-label="循环 Transformer 折叠共享栈与展开 PreNormLoop 架构对比图">
-              <!-- Left: Folded Recurrent Stack -->
-              <rect x="12" y="10" width="268" height="344" rx="10" fill="rgba(15,118,110,0.05)" stroke="#0f766e" stroke-dasharray="5 3"/>
-              <text x="24" y="31" font-size="12.5" font-weight="700" fill="#0f766e">(a) 折叠视角：物理参数仅存 1 份 S</text>
+            <svg viewBox="0 0 760 540" role="img" aria-label="GPT-2 竖向主轴风格的 Looped Transformer 折叠与展开对比图">
+              <!-- ========================================================= -->
+              <!-- LEFT TOWER: FOLDED LOOPED GPT-2 VERTICAL ARCHITECTURE     -->
+              <!-- ========================================================= -->
+              <text x="220" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">(a) 循环折叠态 (L × 共享物理栈，外层循环 R ×)</text>
+              <line x1="220" y1="54" x2="220" y2="26" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arr-dark)"/>
 
-              <g class="svg-node" data-node-id="lp-node-head" data-code-id="looped-prenorm-run" data-label="循环完成后经 ln_f 与 LMHead 输出">
-                <rect class="node-box" x="62" y="48" width="164" height="32" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
-                <text x="144" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="#14532d">ln_f(x) → LMHead → y</text>
+              <!-- GPT-2 Outer Gray Model Shell (cx = 220) -->
+              <rect x="74" y="40" width="292" height="430" rx="22" fill="#e2e7ef" stroke="#334155" stroke-width="1.8"/>
+
+              <!-- Tied Output Layer -->
+              <g class="svg-node" data-node-id="lp-node-head" data-code-id="looped-prenorm-run" data-label="Tied output layer (LMHead): 循环 R 轮完成后投影输出">
+                <rect class="node-box" x="132" y="54" width="176" height="26" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.7"/>
+                <text x="220" y="71" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Tied output layer (LMHead)</text>
               </g>
-              <line x1="144" y1="112" x2="144" y2="82" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-dark)"/>
+              <line x1="220" y1="92" x2="220" y2="82" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
 
-              <g class="svg-node" data-node-id="lp-node-shared" data-code-id="looped-prenorm-run" data-label="共享物理层栈 self.transformer.h (L 层 = 2L 子层)">
-                <rect class="node-box" x="38" y="112" width="194" height="106" rx="9" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.2"/>
-                <text x="135" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#134e4a">共享物理层栈 S</text>
-                <text x="135" y="155" text-anchor="middle" font-size="10.8" fill="#115e59">S = F₂ₗ ∘ ⋯ ∘ F₂ ∘ F₁</text>
-                <text x="135" y="175" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">权重 (θ_A, θ_F) 跨循环完全共享</text>
-                <text x="135" y="194" text-anchor="middle" font-size="10" fill="#115e59">for loop_idx in range(R):</text>
+              <!-- Final RMSNorm -->
+              <rect x="148" y="92" width="144" height="26" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+              <text x="220" y="109" text-anchor="middle" font-size="10.8" font-weight="600" fill="#0f172a">Final RMSNorm (ln_f)</text>
+              <line x1="220" y1="155" x2="220" y2="120" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Teal Recurrent Loop Shell around the L x Block -->
+              <rect x="92" y="130" width="256" height="278" rx="18" fill="rgba(15,118,110,0.10)" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="6 3"/>
+              <text x="336" y="146" text-anchor="end" font-size="10.5" font-weight="800" fill="#0f766e">R × 循环复用 S</text>
+
+              <!-- Inner Slate-Blue Shared L x Transformer Layer Shell -->
+              <g class="svg-node" data-node-id="lp-node-shared" data-code-id="looped-prenorm-run" data-label="共享物理层栈 S (self.transformer.h): L 层权重跨 R 轮循环复用">
+                <rect class="node-box" x="122" y="152" width="208" height="240" rx="16" fill="#b8cde2" stroke="#1e293b" stroke-width="1.8"/>
               </g>
-              <!-- Feedback Loop Arc -->
-              <path d="M 232 142 L 258 142 L 258 194 L 234 194" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arr-dark)"/>
-              <text x="262" y="128" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f766e">循环 R 次</text>
+              <text x="134" y="171" text-anchor="start" font-size="11.5" font-weight="800" fill="#1e3a8a" pointer-events="none">L × 共享层</text>
 
-              <g class="svg-node" data-node-id="lp-node-kv" data-code-id="looped-kv-cache" data-label="推理期 KV-Cache 按 step_idx = loop_idx * n_layer + i 独立分槽">
-                <rect class="node-box" x="38" y="232" width="212" height="44" rx="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.7"/>
-                <text x="144" y="251" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">工程关键：KV-Cache 不共享！</text>
-                <text x="144" y="267" text-anchor="middle" font-size="9.8" fill="#78350f">step_idx = loop_idx * L + layer_i</text>
+              <!-- Vertical Stack inside Shared Block (cx = 220) -->
+              <!-- (+) 2 -->
+              <circle cx="220" cy="172" r="10.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+              <text x="220" y="176" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">+</text>
+              <line x1="220" y1="194" x2="220" y2="184" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Feed Forward (shared θ_F) -->
+              <rect x="144" y="194" width="152" height="28" rx="8" fill="#d5dde8" stroke="#1e293b" stroke-width="1.6" pointer-events="none"/>
+              <text x="220" y="212" text-anchor="middle" font-size="10.6" font-weight="700" fill="#0f172a" pointer-events="none">Feed forward (共享 θ_F)</text>
+              <line x1="220" y1="234" x2="220" y2="224" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- RMSNorm 2 -->
+              <rect x="156" y="234" width="128" height="24" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" pointer-events="none"/>
+              <text x="220" y="250" text-anchor="middle" font-size="10.4" font-weight="600" fill="#0f172a" pointer-events="none">RMSNorm 2</text>
+              <line x1="220" y1="274" x2="220" y2="260" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <path d="M 220 267 L 312 267 L 312 172 L 233 172" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+
+              <!-- (+) 1 -->
+              <circle cx="220" cy="285" r="10.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+              <text x="220" y="289" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">+</text>
+              <line x1="220" y1="307" x2="220" y2="297" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Causal Self-Attention (shared θ_A) -->
+              <rect x="142" y="307" width="156" height="32" rx="8" fill="#465362" stroke="#0f172a" stroke-width="1.7" pointer-events="none"/>
+              <text x="220" y="322" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" pointer-events="none">Causal self-attn (共享 θ_A)</text>
+              <text x="220" y="334" text-anchor="middle" font-size="9.2" fill="#cbd5e1" pointer-events="none">权重共享 · KV 分槽</text>
+              <line x1="220" y1="352" x2="220" y2="341" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- RMSNorm 1 -->
+              <rect x="156" y="352" width="128" height="24" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" pointer-events="none"/>
+              <text x="220" y="368" text-anchor="middle" font-size="10.4" font-weight="600" fill="#0f172a" pointer-events="none">RMSNorm 1</text>
+              <line x1="220" y1="422" x2="220" y2="378" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <path d="M 220 385 L 312 385 L 312 285 L 233 285" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+
+              <!-- Recurrent Feedback Loop Arrow (Top of L x block back down left rail to bottom of L x block!) -->
+              <path d="M 220 138 L 104 138 L 104 400 L 214 400" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+              <!-- Token Embedding -->
+              <g class="svg-node" data-node-id="lp-node-emb" data-code-id="embed-wte" data-label="Token embedding (h₀)">
+                <rect class="node-box" x="132" y="422" width="176" height="28" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.7"/>
+                <text x="220" y="440" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Token embedding (h₀)</text>
               </g>
+              <line x1="220" y1="486" x2="220" y2="452" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <rect x="148" y="486" width="144" height="26" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <text x="220" y="503" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">Tokenized text (x)</text>
 
-              <line x1="144" y1="304" x2="144" y2="278" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="lp-node-emb" data-code-id="embed-wte" data-label="输入词嵌入 h₀">
-                <rect class="node-box" x="62" y="304" width="164" height="32" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
-                <text x="144" y="324" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">输入词嵌入 h₀</text>
+              <!-- ========================================================= -->
+              <!-- RIGHT TOWER: UNROLLED VERTICAL STACK OF R RECURRENCES     -->
+              <!-- ========================================================= -->
+              <text x="572" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">(b) 时间展开竖向堆叠 (等效 2LR 子层，单流拥塞)</text>
+              <line x1="572" y1="54" x2="572" y2="26" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- Unrolled Outer Gray Model Shell (cx = 572) -->
+              <rect x="424" y="40" width="296" height="398" rx="22" fill="#e2e7ef" stroke="#334155" stroke-width="1.8"/>
+
+              <rect x="484" y="54" width="176" height="26" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+              <text x="572" y="71" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Tied output layer (LMHead)</text>
+              <line x1="572" y1="92" x2="572" y2="82" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <rect x="500" y="92" width="144" height="24" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+              <text x="572" y="108" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">Final RMSNorm (ln_f)</text>
+              <line x1="572" y1="138" x2="572" y2="118" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Loop R Block on Vertical Spine -->
+              <circle cx="572" cy="149" r="10" fill="#ffffff" stroke="#be123c" stroke-width="2"/>
+              <text x="572" y="153" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">+</text>
+              <line x1="572" y1="169" x2="572" y2="161" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="lp-node-bottleneck" data-code-id="arloop-config-dims" data-label="Loop R: 第 R 轮循环复用同一栈 S⁽ᴿ⁾=S，有效深度达 2LR">
+                <rect class="node-box" x="458" y="169" width="212" height="44" rx="12" fill="#b8cde2" stroke="#0f766e" stroke-width="2"/>
+                <text x="564" y="188" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Loop R: 共享栈 S⁽ᴿ⁾ (参数 Θ)</text>
+                <text x="564" y="203" text-anchor="middle" font-size="9.5" fill="#134e4a">累计已叠加 2LR 次 1.0·z_j 增量</text>
               </g>
+              <path d="M 572 223 L 692 223 L 692 149 L 584 149" fill="none" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
 
-              <!-- Right: Unrolled PreNormLoop (L=1, R=2 to match Fig. 2a directly!) -->
-              <rect x="294" y="10" width="454" height="344" rx="10" fill="rgba(190,18,60,0.04)" stroke="#be123c" stroke-dasharray="5 3"/>
-              <text x="308" y="31" font-size="12.5" font-weight="700" fill="currentColor">(b) PreNormLoop 展开视角 (L=1, R=2 → 同一组 θ_A, θ_F 跑两遍)</text>
-
-              <!-- Single congested stream on x=346 -->
-              <line x1="346" y1="312" x2="346" y2="58" stroke="#be123c" stroke-width="3" marker-end="url(#arr-dark)"/>
-              <text x="326" y="192" text-anchor="middle" font-size="10.5" font-weight="700" fill="#be123c" transform="rotate(-90 326 192)">单一残差流 x = x + f(Norm(x))</text>
-
-              <!-- Loop 2 Box -->
-              <rect x="372" y="64" width="360" height="108" rx="8" fill="rgba(15,118,110,0.07)" stroke="#0f766e"/>
-              <text x="722" y="81" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f766e">Loop 2: S⁽²⁾ = S (复用相同 θ_A, θ_F)</text>
-
-              <g class="svg-node" data-node-id="lp-node-l2" data-code-id="looped-prenorm-run" data-label="Loop 2 复用同一组 self.transformer.h 权重">
-                <rect class="node-box" x="390" y="90" width="152" height="32" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.7"/>
-                <text x="466" y="110" text-anchor="middle" font-size="10.8" font-weight="700" fill="#5b21b6">Norm → FFN (共享 θ_F)</text>
-
-                <rect class="node-box" x="390" y="130" width="152" height="32" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.7"/>
-                <text x="466" y="150" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0369a1">Norm → Self-Attn (共享 θ_A)</text>
+              <!-- Loop 2 Block on Vertical Spine -->
+              <line x1="572" y1="234" x2="572" y2="215" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <circle cx="572" cy="245" r="10" fill="#ffffff" stroke="#be123c" stroke-width="2"/>
+              <text x="572" y="249" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">+</text>
+              <line x1="572" y1="265" x2="572" y2="257" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="lp-node-l2" data-code-id="looped-prenorm-run" data-label="Loop 2: 第 2 轮复用同一栈 S⁽²⁾=S">
+                <rect class="node-box" x="458" y="265" width="212" height="42" rx="12" fill="#b8cde2" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="564" y="284" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Loop 2: 共享栈 S⁽²⁾ (相同参数 Θ)</text>
+                <text x="564" y="299" text-anchor="middle" font-size="9.5" fill="#134e4a">KV step_idx = L .. 2L-1</text>
               </g>
-              <line x1="390" y1="106" x2="352" y2="106" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
-              <line x1="390" y1="146" x2="352" y2="146" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <path d="M 572 317 L 692 317 L 692 245 L 584 245" fill="none" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
 
-              <!-- Loop 1 Box -->
-              <rect x="372" y="188" width="360" height="108" rx="8" fill="rgba(15,118,110,0.07)" stroke="#0f766e"/>
-              <text x="722" y="205" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f766e">Loop 1: S⁽¹⁾ = S (首次执行 θ_A, θ_F)</text>
-
-              <g class="svg-node" data-node-id="lp-node-l1" data-code-id="looped-prenorm-run" data-label="Loop 1 首次遍历 self.transformer.h">
-                <rect class="node-box" x="390" y="214" width="152" height="32" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.7"/>
-                <text x="466" y="234" text-anchor="middle" font-size="10.8" font-weight="700" fill="#5b21b6">Norm → FFN (θ_F) → z₂</text>
-
-                <rect class="node-box" x="390" y="254" width="152" height="32" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.7"/>
-                <text x="466" y="274" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0369a1">Norm → Self-Attn (θ_A) → z₁</text>
+              <!-- Loop 1 Block on Vertical Spine -->
+              <line x1="572" y1="328" x2="572" y2="309" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <circle cx="572" cy="339" r="10" fill="#ffffff" stroke="#be123c" stroke-width="2"/>
+              <text x="572" y="343" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">+</text>
+              <line x1="572" y1="358" x2="572" y2="351" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+              <g class="svg-node" data-node-id="lp-node-l1" data-code-id="looped-prenorm-run" data-label="Loop 1: 首次执行共享物理栈 S⁽¹⁾=S">
+                <rect class="node-box" x="458" y="358" width="212" height="42" rx="12" fill="#b8cde2" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="564" y="377" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Loop 1: 共享栈 S⁽¹⁾ (首次执行 Θ)</text>
+                <text x="564" y="392" text-anchor="middle" font-size="9.5" fill="#134e4a">KV step_idx = 0 .. L-1</text>
               </g>
-              <line x1="390" y1="230" x2="352" y2="230" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
-              <line x1="390" y1="270" x2="352" y2="270" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <path d="M 572 414 L 692 414 L 692 339 L 584 339" fill="none" stroke="#be123c" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <line x1="572" y1="424" x2="572" y2="402" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
 
-              <!-- Congestion Warning Callout Box inside Right Panel -->
-              <g class="svg-node" data-node-id="lp-node-bottleneck" data-code-id="arloop-config-dims" data-label="有效深度 2LR 与 PreNormLoop 单流混叠问题">
-                <rect class="node-box" x="556" y="92" width="164" height="192" rx="7" fill="#fff1f2" stroke="#be123c" stroke-width="1.7"/>
-                <text x="638" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">PreNormLoop 核心缺陷</text>
-                <text x="638" y="140" text-anchor="middle" font-size="10.2" fill="#881337">有效深度 = 2LR 个子层</text>
-                <text x="638" y="158" text-anchor="middle" font-size="10.2" fill="#881337">独立参数 = 2L 个子层</text>
-                <text x="638" y="184" text-anchor="middle" font-size="10.2" font-weight="700" fill="#9f1239">h_(2LR) = h₀ + Σ z_j</text>
-                <text x="638" y="206" text-anchor="middle" font-size="9.8" fill="#881337">Loop 1 的半成品表征与</text>
-                <text x="638" y="222" text-anchor="middle" font-size="9.8" fill="#881337">Loop R 的精炼表征全部以</text>
-                <text x="638" y="238" text-anchor="middle" font-size="9.8" font-weight="700" fill="#9f1239">固定系数 1.0 挤在同一状态！</text>
-                <text x="638" y="264" text-anchor="middle" font-size="9.6" fill="#be123c">[点击查看深度配置代码]</text>
+              <!-- Dotted Callout: KV-Cache Slot & Single-Stream Congestion -->
+              <line x1="300" y1="323" x2="424" y2="472" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 3"/>
+              <g class="svg-node" data-node-id="lp-node-kv" data-code-id="looped-kv-cache" data-label="KV-Cache 独立分槽: step_idx = loop_idx * L + layer_i">
+                <rect class="node-box" x="424" y="452" width="296" height="68" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.7"/>
+                <text x="572" y="472" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">工程细节：权重共享 (2L)，但 KV-Cache 独立分槽 (RL)</text>
+                <text x="572" y="490" text-anchor="middle" font-size="10" fill="#78350f">step_idx = loop_idx * L + i  |  红色右跳线混叠全部 2LR 层更新</text>
+                <text x="572" y="507" text-anchor="middle" font-size="9.6" font-weight="600" fill="#b45309">[点击查看 KV 分槽与循环源码]</text>
               </g>
-
-              <text x="372" y="328" font-size="11" font-weight="700" fill="#1e3a8a">起点: x = h₀ (全部 R 轮循环都在原地累加修改同一个张量 x)</text>
             </svg>
           </div>
           <figcaption>
@@ -1226,29 +1288,51 @@
               <rect x="30" y="286" width="330" height="30" rx="6" fill="#dbeafe" stroke="#2563eb"/>
               <text x="195" y="305" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e3a8a">输入候选残差源序列 [ b₀, b₁, …, partial ] · 每个形状 [B, n, d]</text>
 
-              <!-- Right: Block Attention Residuals Grouping (Eq 4) -->
-              <rect x="398" y="10" width="350" height="318" rx="10" fill="rgba(15,118,110,0.04)" stroke="#0f766e" stroke-dasharray="5 3"/>
-              <text x="410" y="31" font-size="12.2" font-weight="700" fill="#0f766e">(b) 分块注意力残差 Block AttnRes (Eq. 4)</text>
+              <!-- Right: Block Attention Residuals Vertical GPT-2 Style Grouping (Eq 4) -->
+              <rect x="398" y="10" width="350" height="318" rx="14" fill="#e5eaf1" stroke="#334155" stroke-width="1.6"/>
+              <text x="573" y="30" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0f172a">(b) 单个分块竖向结构 ((S/2) × 层 → 封存 b_k)</text>
 
+              <!-- Top: Closed Block b_k (bottom-to-top flow!) -->
+              <g class="svg-node" data-node-id="ar-node-close" data-code-id="block-close-fn" data-label="满 S 子层 (S//2 物理层) 时调用 _maybe_close_block 封存 b_k">
+                <rect class="node-box" x="424" y="42" width="298" height="58" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+                <text x="573" y="62" text-anchor="middle" font-size="11.2" font-weight="700" fill="#134e4a">顶部封块: Close Block b_k = Σ z_j (Eq. 4)</text>
+                <text x="573" y="80" text-anchor="middle" font-size="9.8" font-weight="600" fill="#0f766e" id="blk-scale-line2">每次循环 (12 子层) 仅封存 2 个块 → 存储源数量压缩 6 倍！</text>
+              </g>
+
+              <!-- Upward arrow from vertical block into Closed Block b_k -->
+              <line x1="573" y1="122" x2="573" y2="102" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+              <!-- GPT-2 Inner Slate-Blue Block for (S/2) x Physical Layers -->
               <g class="svg-node" data-node-id="ar-node-partial" data-code-id="block-partial-accum" data-label="块内连续 S 个子层做加法累加: partial_block = partial_block + update">
-                <rect class="node-box" x="414" y="48" width="318" height="106" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
-                <text x="573" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">块内：像 PreNorm 一样线性累加 (partial_block)</text>
-                <text x="573" y="92" text-anchor="middle" font-size="10.5" fill="#78350f">z_((k-1)S+1)  →  + z_((k-1)S+2)  → … →  + z_(kS)</text>
-                <text x="573" y="114" text-anchor="middle" font-size="10.2" fill="#92400e" id="blk-scale-line1">140M 配置: S = 6 个子层 (3 个物理层) 累加为 1 块</text>
-                <text x="573" y="134" text-anchor="middle" font-size="9.8" font-weight="600" fill="#b45309">未满 S 个子层前，当前部分和作为最后一个候选源参与路由</text>
+                <rect class="node-box" x="444" y="122" width="258" height="162" rx="14" fill="#b8cde2" stroke="#1e293b" stroke-width="1.8"/>
               </g>
+              <text x="438" y="268" text-anchor="end" font-size="11" font-weight="800" fill="#1d4ed8">S/2 ×</text>
 
-              <line x1="573" y1="154" x2="573" y2="178" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-dark)"/>
+              <!-- Inside Vertical Stack: FFN above Causal Self-Attn + Right-Side partial_block (+) rail -->
+              <rect x="468" y="136" width="166" height="26" rx="8" fill="#d5dde8" stroke="#1e293b" stroke-width="1.5" pointer-events="none"/>
+              <text x="551" y="153" text-anchor="middle" font-size="10.4" font-weight="700" fill="#0f172a" pointer-events="none">Feed forward → z_(2ℓ)</text>
+              <line x1="551" y1="173" x2="551" y2="164" stroke="#1e293b" stroke-width="1.4" marker-end="url(#arr-dark)"/>
 
-              <g class="svg-node" data-node-id="ar-node-close" data-code-id="block-close-fn" data-label="凑满 S 个子层 (S//2 个物理层) 时调用 _maybe_close_block 封存 b_k">
-                <rect class="node-box" x="414" y="180" width="318" height="92" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
-                <text x="573" y="203" text-anchor="middle" font-size="11.5" font-weight="700" fill="#134e4a">块边界：Close Block 封存完整块 b_k (Eq. 4)</text>
-                <text x="573" y="225" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f766e">if effective_layer_idx % (S // 2) == 0: blocks.append(partial)</text>
-                <text x="573" y="248" text-anchor="middle" font-size="10.2" fill="#115e59" id="blk-scale-line2">每次循环 (12 子层) 仅封存 2 个块 → 存储源数量压缩 6 倍！</text>
-              </g>
+              <rect x="468" y="173" width="166" height="24" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.5" pointer-events="none"/>
+              <text x="551" y="189" text-anchor="middle" font-size="9.8" font-weight="700" fill="#134e4a" pointer-events="none">AttnRes (q_(2ℓ)) + RMSNorm 2</text>
+              <line x1="551" y1="209" x2="551" y2="199" stroke="#1e293b" stroke-width="1.4" marker-end="url(#arr-dark)"/>
 
-              <text x="414" y="302" font-size="10.5" fill="#0f766e" font-weight="600">规律：官方 140M / 370M / 0.6B / 1.2B 全部令 S = L，</text>
-              <text x="414" y="318" font-size="10.5" fill="#0f766e" font-weight="600">即每轮循环固定切为 2 个残差块（前半栈一块、后半栈一块）。</text>
+              <rect x="468" y="209" width="166" height="28" rx="8" fill="#465362" stroke="#0f172a" stroke-width="1.6" pointer-events="none"/>
+              <text x="551" y="227" text-anchor="middle" font-size="10.4" font-weight="700" fill="#ffffff" pointer-events="none">Causal self-attn → z_(2ℓ-1)</text>
+              <line x1="551" y1="249" x2="551" y2="239" stroke="#1e293b" stroke-width="1.4" marker-end="url(#arr-dark)"/>
+
+              <rect x="468" y="249" width="166" height="24" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.5" pointer-events="none"/>
+              <text x="551" y="265" text-anchor="middle" font-size="9.8" font-weight="700" fill="#134e4a" pointer-events="none">AttnRes (q_(2ℓ-1)) + RMSNorm 1</text>
+
+              <!-- Right-side intra-block partial_block (+) upward rail -->
+              <path d="M 634 223 L 676 223 L 676 160" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#arr-dark)" pointer-events="none"/>
+              <path d="M 634 149 L 665 149" fill="none" stroke="#d97706" stroke-width="1.8" pointer-events="none"/>
+              <circle cx="676" cy="149" r="9.5" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" pointer-events="none"/>
+              <text x="676" y="153" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e" pointer-events="none">+</text>
+              <path d="M 676 139 L 676 112 L 578 112" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="3 2" pointer-events="none"/>
+
+              <text x="573" y="305" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e" id="blk-scale-line1">140M 配置: S = 6 个子层 (3 个物理层) 累加为 1 块</text>
+              <text x="573" y="320" text-anchor="middle" font-size="9.6" fill="#334155">块内右侧 + 线累加 partial_block，跨块由底部 AttnRes 选择路由</text>
             </svg>
           </div>
           <figcaption>
@@ -1318,174 +1402,190 @@
             <button type="button" class="mod-chip" data-node-id="f2a-final" data-code-id="arloop-final-head" data-label="Fig.2(a) 顶部收尾: Final AttnRes (q_final) → ln_f → LMHead">Final AttnRes → y</button>
           </div>
           <div class="svg-canvas">
-            <svg viewBox="0 0 760 610" role="img" aria-label="论文 Figure 2a 循环分块注意力残差完整架构与代码映射图">
-              <!-- Top Finalization Stage (Code detail enrichment on top of Fig 2a's "Next recurrence") -->
-              <g class="svg-node" data-node-id="f2a-final" data-code-id="arloop-final-head" data-label="收尾聚合: _final_attn_res(q_final, [b₀, b₁, b₂]) → ln_f → LMHead → y">
-                <rect class="node-box" x="186" y="12" width="368" height="46" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
-                <text x="370" y="32" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">Next Recurrence / 收尾: Final AttnRes (q_final) → ln_f → LMHead</text>
-                <text x="370" y="48" text-anchor="middle" font-size="10" fill="#166534">源码补充: _final_attn_res(blocks=[b₀,b₁,b₂]) 汇聚最终隐藏态输出 y</text>
+            <svg viewBox="0 0 760 660" role="img" aria-label="GPT-2 竖向模型主轴风格的论文 Figure 2a 循环分块注意力残差架构图">
+              <!-- Top Output Logits exiting GPT-2 Outer Gray Model Shell (cx = 370) -->
+              <text x="370" y="16" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Output logits y ∈ ℝⁿˣ|V|</text>
+              <line x1="370" y1="46" x2="370" y2="21" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+              <!-- GPT-2 Style Outer Rounded Gray Model Shell wrapping the entire Central Vertical Spine! -->
+              <rect x="228" y="32" width="284" height="584" rx="24" fill="#e2e7ef" stroke="#334155" stroke-width="1.8"/>
+
+              <!-- Top Head Stack inside Outer Model Shell (strictly vertical on cx = 370) -->
+              <g class="svg-node" data-node-id="f2a-final" data-code-id="arloop-final-head" data-label="顶部收尾栈: Final AttnRes(q_final) → Final RMSNorm(ln_f) → Tied LMHead">
+                <rect class="node-box" x="278" y="46" width="184" height="25" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+                <text x="370" y="63" text-anchor="middle" font-size="10.6" font-weight="700" fill="#0f172a">Tied output layer (LMHead)</text>
+
+                <line x1="370" y1="81" x2="370" y2="73" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+                <rect x="292" y="81" width="156" height="24" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+                <text x="370" y="97" text-anchor="middle" font-size="10.4" font-weight="600" fill="#0f172a">Final RMSNorm (ln_f)</text>
+
+                <line x1="370" y1="115" x2="370" y2="107" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+                <rect x="264" y="115" width="212" height="28" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+                <text x="370" y="133" text-anchor="middle" font-size="10.6" font-weight="700" fill="#14532d">Final AttnRes (q_final 汇聚 [b₀,b₁,b₂])</text>
               </g>
-              <line x1="370" y1="92" x2="370" y2="60" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <line x1="370" y1="168" x2="370" y2="145" stroke="#1e293b" stroke-width="1.7" marker-end="url(#arr-dark)"/>
 
               <!-- ========================================================= -->
-              <!-- LOOP 2 REGION (Exact Paper Fig. 2a Upper Half + Details)  -->
+              <!-- LOOP 2 INNER GPT-2 BLOCK SHELL (cx = 370)                 -->
               <!-- ========================================================= -->
-              <rect x="14" y="72" width="732" height="236" rx="10" fill="rgba(15,118,110,0.04)" stroke="#0f766e" stroke-dasharray="5 3"/>
-              <text x="28" y="92" font-size="12.5" font-weight="700" fill="#0f766e">Loop 2（复用共享权重 θ_A, θ_F · 切换第 2 轮独立深度查询 q₃, q₄）</text>
+              <rect x="244" y="156" width="252" height="186" rx="16" fill="#b8cde2" stroke="#0f766e" stroke-width="2"/>
+              <text x="486" y="171" text-anchor="end" font-size="10" font-weight="800" fill="#0f766e">Loop 2 (共享层 Θ)</text>
 
-              <!-- Loop 2 FFN (θ_F) -->
-              <g class="svg-node" data-node-id="f2a-ffn2" data-code-id="sublayer-ffn" data-label="Loop 2 FFN: 复用 transformer.h[0].mlp (θ_F)，输出增量 z₄">
-                <rect class="node-box" x="256" y="96" width="228" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
-                <text x="370" y="113" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">FFN (共享 θ_F)</text>
-                <text x="370" y="126" text-anchor="middle" font-size="9.6" fill="#6d28d9">block.mlp(hidden) → 产出 z₄</text>
+              <!-- Loop 2 Feed Forward (θ_F) -->
+              <g class="svg-node" data-node-id="f2a-ffn2" data-code-id="sublayer-ffn" data-label="Loop 2 Feed forward: 复用共享权重 θ_F，输出增量 z₄">
+                <rect class="node-box" x="274" y="176" width="192" height="30" rx="9" fill="#d5dde8" stroke="#1e293b" stroke-width="1.7"/>
+                <text x="370" y="195" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Feed forward (共享 θ_F)</text>
               </g>
+              <line x1="370" y1="218" x2="370" y2="208" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
 
-              <!-- Loop 2 AttnRes before FFN (q_4) -->
-              <line x1="370" y1="148" x2="370" y2="134" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="f2a-ar4" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 2 FFN 前 AttnRes: 使用独立 q₄ (attnres_queries[3]) + 融合 mlp_norm">
-                <rect class="node-box" x="256" y="148" width="228" height="38" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
-                <text x="370" y="165" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">AttnRes (独立查询 q₄ · idx=3)</text>
-                <text x="370" y="179" text-anchor="middle" font-size="9.6" fill="#0f766e">聚合 [b₀, b₁, z₃] + 融合 mlp_norm</text>
+              <!-- Loop 2 AttnRes (q_4 + fused mlp_norm) replacing RMSNorm 2 -->
+              <g class="svg-node" data-node-id="f2a-ar4" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 2 FFN 前 AttnRes: 独立查询 q₄ (idx=3) + 融合 mlp_norm">
+                <rect class="node-box" x="266" y="218" width="208" height="32" rx="9" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="370" y="233" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">AttnRes (独立 q₄) + RMSNorm 2</text>
+                <text x="370" y="245" text-anchor="middle" font-size="9.1" fill="#0f766e">替代固定跳线 · 路由 [b₀, b₁, z₃]</text>
               </g>
+              <line x1="370" y1="262" x2="370" y2="252" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
 
-              <!-- Left Tray 4: [ b0 | b1 | z3 (orange partial) ] -->
-              <g class="svg-node" data-node-id="f2a-tray4" data-code-id="block-partial-accum" data-label="Loop 2 FFN 候选源托盘: 已完成块 [b₀, b₁] + 当前块部分和 partial=z₃">
-                <rect class="node-box" x="28" y="146" width="186" height="42" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
-                <rect x="36" y="153" width="48" height="28" rx="4" fill="#dbeafe" stroke="#2563eb"/>
-                <text x="60" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">b₀</text>
-                <rect x="90" y="153" width="52" height="28" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
-                <text x="116" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">b₁</text>
-                <rect x="148" y="153" width="58" height="28" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
-                <text x="177" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">z₃</text>
+              <!-- Left Tray 4: [ b0 | b1 | z3 ] -->
+              <g class="svg-node" data-node-id="f2a-tray4" data-code-id="block-partial-accum" data-label="Loop 2 FFN 候选源托盘: [b₀, b₁, partial=z₃]">
+                <rect class="node-box" x="22" y="215" width="174" height="38" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+                <rect x="29" y="221" width="44" height="26" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="51" y="238" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e3a8a">b₀</text>
+                <rect x="79" y="221" width="48" height="26" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
+                <text x="103" y="238" text-anchor="middle" font-size="10.8" font-weight="700" fill="#134e4a">b₁</text>
+                <rect x="133" y="221" width="56" height="26" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                <text x="161" y="238" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">z₃</text>
               </g>
-              <line x1="214" y1="167" x2="254" y2="167" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <line x1="196" y1="234" x2="264" y2="234" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
 
-              <!-- Loop 2 Self-Attn (θ_A) -->
-              <line x1="370" y1="202" x2="370" y2="188" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="f2a-sa2" data-code-id="arloop-loop-step" data-label="Loop 2 Self-Attn: 复用 transformer.h[0].attn (θ_A)，KV-Cache step_idx=1">
-                <rect class="node-box" x="256" y="202" width="228" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
-                <text x="370" y="219" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">Self-Attn (共享 θ_A)</text>
-                <text x="370" y="232" text-anchor="middle" font-size="9.6" fill="#0369a1">KV step_idx = 1 → 产出 z₃</text>
+              <!-- Loop 2 Causal Self-Attention (θ_A) -->
+              <g class="svg-node" data-node-id="f2a-sa2" data-code-id="arloop-loop-step" data-label="Loop 2 Causal self-attention: 复用共享权重 θ_A，KV step_idx=1">
+                <rect class="node-box" x="272" y="262" width="196" height="32" rx="9" fill="#465362" stroke="#0f172a" stroke-width="1.8"/>
+                <text x="370" y="277" text-anchor="middle" font-size="10.6" font-weight="700" fill="#ffffff">Causal self-attn (共享 θ_A)</text>
+                <text x="370" y="289" text-anchor="middle" font-size="9.1" fill="#cbd5e1">KV step_idx = 1 → 产出 z₃</text>
               </g>
+              <line x1="370" y1="304" x2="370" y2="296" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
 
-              <!-- Loop 2 AttnRes before Self-Attn (q_3) -->
-              <line x1="370" y1="254" x2="370" y2="240" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="f2a-ar3" data-code-id="arloop-unshared-queries" data-label="Loop 2 Self-Attn 前 AttnRes: 使用独立 q₃ (attnres_queries[2]) + 融合 attn_norm">
-                <rect class="node-box" x="256" y="254" width="228" height="38" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
-                <text x="370" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">AttnRes (独立查询 q₃ · idx=2)</text>
-                <text x="370" y="285" text-anchor="middle" font-size="9.6" fill="#0f766e">聚合 [b₀, b₁] + 融合 attn_norm</text>
+              <!-- Loop 2 AttnRes (q_3 + fused attn_norm) replacing RMSNorm 1 -->
+              <g class="svg-node" data-node-id="f2a-ar3" data-code-id="arloop-unshared-queries" data-label="Loop 2 Attn 前 AttnRes: 独立查询 q₃ (idx=2) + 融合 attn_norm">
+                <rect class="node-box" x="266" y="304" width="208" height="32" rx="9" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="370" y="319" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">AttnRes (独立 q₃) + RMSNorm 1</text>
+                <text x="370" y="331" text-anchor="middle" font-size="9.1" fill="#0f766e">路由 [b₀, b₁] · 查询向量不共享</text>
               </g>
 
               <!-- Left Tray 3: [ b0 | b1 ] -->
-              <g class="svg-node" data-node-id="f2a-tray3" data-code-id="block-close-fn" data-label="Loop 2 起点候选源托盘: [b₀, b₁] (b₁ 已在上一块末尾封存)">
-                <rect class="node-box" x="56" y="252" width="130" height="42" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
-                <rect x="64" y="259" width="50" height="28" rx="4" fill="#dbeafe" stroke="#2563eb"/>
-                <text x="89" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">b₀</text>
-                <rect x="122" y="259" width="56" height="28" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
-                <text x="150" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">b₁</text>
+              <g class="svg-node" data-node-id="f2a-tray3" data-code-id="block-close-fn" data-label="Loop 2 起点候选源托盘: [b₀, b₁]">
+                <rect class="node-box" x="68" y="301" width="128" height="38" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+                <rect x="76" y="307" width="48" height="26" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="100" y="324" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e3a8a">b₀</text>
+                <rect x="132" y="307" width="56" height="26" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
+                <text x="160" y="324" text-anchor="middle" font-size="10.8" font-weight="700" fill="#134e4a">b₁</text>
               </g>
-              <line x1="186" y1="273" x2="254" y2="273" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <line x1="196" y1="320" x2="264" y2="320" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
 
-              <!-- Right Side of Loop 2: z3 + z4 -> (+) -> Close the block b2 -->
-              <path d="M 484 220 L 530 220 L 530 176" fill="none" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <text x="506" y="214" font-size="10.5" font-weight="700" fill="#0369a1">z₃</text>
-              <path d="M 484 114 L 530 114 L 530 152" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <text x="506" y="108" font-size="10.5" font-weight="700" fill="#5b21b6">z₄</text>
+              <!-- Right Side of Loop 2: Intra-block (+) rail closing b2 = z3 + z4 -->
+              <path d="M 468 278 L 542 278 L 542 246" fill="none" stroke="#0284c7" stroke-width="1.7" marker-end="url(#arr-dark)"/>
+              <text x="525" y="272" font-size="10.2" font-weight="700" fill="#0369a1">z₃</text>
+              <path d="M 466 191 L 542 191 L 542 222" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#arr-dark)"/>
+              <text x="525" y="185" font-size="10.2" font-weight="700" fill="#5b21b6">z₄</text>
+              <circle cx="542" cy="234" r="11" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+              <text x="542" y="238" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">+</text>
+              <line x1="553" y1="234" x2="576" y2="234" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
 
-              <circle cx="530" cy="164" r="11" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
-              <text x="530" y="168" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">+</text>
-              <line x1="541" y1="164" x2="564" y2="164" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
-
-              <g class="svg-node" data-node-id="f2a-close2" data-code-id="block-close-fn" data-label="Close the block b₂: 满 S=2 个子层，b₂ = z₃ + z₄ 封存进 blocks">
-                <rect class="node-box" x="566" y="136" width="166" height="56" rx="7" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
-                <text x="649" y="157" text-anchor="middle" font-size="11.5" font-weight="700" fill="#134e4a">Residual block</text>
-                <text x="649" y="175" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">b₂ = z₃ + z₄</text>
-                <text x="649" y="206" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">Close the block b₂</text>
+              <g class="svg-node" data-node-id="f2a-close2" data-code-id="block-close-fn" data-label="Close the block b₂: b₂ = z₃ + z₄ 封存进 blocks">
+                <rect class="node-box" x="578" y="206" width="160" height="56" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+                <text x="658" y="227" text-anchor="middle" font-size="11.2" font-weight="700" fill="#134e4a">Residual block</text>
+                <text x="658" y="245" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0f766e">b₂ = z₃ + z₄</text>
+                <text x="658" y="276" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">Close the block b₂</text>
               </g>
+
+              <!-- Vertical Spine from Loop 1 up into Loop 2 -->
+              <line x1="370" y1="364" x2="370" y2="338" stroke="#1e293b" stroke-width="1.7" marker-end="url(#arr-dark)"/>
 
               <!-- ========================================================= -->
-              <!-- LOOP 1 REGION (Exact Paper Fig. 2a Lower Half + Details)  -->
+              <!-- LOOP 1 INNER GPT-2 BLOCK SHELL (cx = 370)                 -->
               <!-- ========================================================= -->
-              <rect x="14" y="324" width="732" height="236" rx="10" fill="rgba(29,78,216,0.04)" stroke="#2563eb" stroke-dasharray="5 3"/>
-              <text x="28" y="344" font-size="12.5" font-weight="700" fill="#1d4ed8">Loop 1（首次执行物理层权重 θ_A, θ_F · 使用第 1 轮独立深度查询 q₁, q₂）</text>
+              <rect x="244" y="356" width="252" height="186" rx="16" fill="#b8cde2" stroke="#1e293b" stroke-width="1.8"/>
+              <text x="486" y="371" text-anchor="end" font-size="10" font-weight="800" fill="#1e3a8a">Loop 1 (物理层 Θ)</text>
 
-              <!-- Loop 1 transition arrow to Loop 2 -->
-              <line x1="370" y1="348" x2="370" y2="294" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
-
-              <!-- Loop 1 FFN (θ_F) -->
-              <g class="svg-node" data-node-id="f2a-ffn1" data-code-id="sublayer-ffn" data-label="Loop 1 FFN: 执行 transformer.h[0].mlp (θ_F)，输出增量 z₂">
-                <rect class="node-box" x="256" y="348" width="228" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
-                <text x="370" y="365" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">FFN (θ_F)</text>
-                <text x="370" y="378" text-anchor="middle" font-size="9.6" fill="#6d28d9">block.mlp(hidden) → 产出 z₂</text>
+              <!-- Loop 1 Feed Forward (θ_F) -->
+              <g class="svg-node" data-node-id="f2a-ffn1" data-code-id="sublayer-ffn" data-label="Loop 1 Feed forward: 执行 θ_F，输出增量 z₂">
+                <rect class="node-box" x="274" y="376" width="192" height="30" rx="9" fill="#d5dde8" stroke="#1e293b" stroke-width="1.7"/>
+                <text x="370" y="395" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Feed forward (θ_F)</text>
               </g>
+              <line x1="370" y1="418" x2="370" y2="408" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
 
-              <!-- Loop 1 AttnRes before FFN (q_2) -->
-              <line x1="370" y1="400" x2="370" y2="386" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="f2a-ar2" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 1 FFN 前 AttnRes: 使用独立 q₂ (attnres_queries[1]) + 融合 mlp_norm">
-                <rect class="node-box" x="256" y="400" width="228" height="38" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
-                <text x="370" y="417" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">AttnRes (独立查询 q₂ · idx=1)</text>
-                <text x="370" y="431" text-anchor="middle" font-size="9.6" fill="#0f766e">聚合 [b₀, z₁] + 融合 mlp_norm</text>
+              <!-- Loop 1 AttnRes (q_2 + fused mlp_norm) -->
+              <g class="svg-node" data-node-id="f2a-ar2" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 1 FFN 前 AttnRes: 独立查询 q₂ (idx=1) + 融合 mlp_norm">
+                <rect class="node-box" x="266" y="418" width="208" height="32" rx="9" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="370" y="433" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">AttnRes (独立 q₂) + RMSNorm 2</text>
+                <text x="370" y="445" text-anchor="middle" font-size="9.1" fill="#0f766e">路由 [b₀, partial=z₁]</text>
               </g>
+              <line x1="370" y1="462" x2="370" y2="452" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
 
-              <!-- Left Tray 2: [ b0 | z1 (orange partial) ] -->
-              <g class="svg-node" data-node-id="f2a-tray2" data-code-id="block-partial-accum" data-label="Loop 1 FFN 候选源托盘: 词嵌入 b₀ + 当前未闭合块 partial=z₁">
-                <rect class="node-box" x="56" y="398" width="132" height="42" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
-                <rect x="64" y="405" width="50" height="28" rx="4" fill="#dbeafe" stroke="#2563eb"/>
-                <text x="89" y="423" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">b₀</text>
-                <rect x="122" y="405" width="58" height="28" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
-                <text x="151" y="423" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">z₁</text>
+              <!-- Left Tray 2: [ b0 | z1 ] -->
+              <g class="svg-node" data-node-id="f2a-tray2" data-code-id="block-partial-accum" data-label="Loop 1 FFN 候选源托盘: [b₀, partial=z₁]">
+                <rect class="node-box" x="68" y="415" width="128" height="38" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+                <rect x="76" y="421" width="48" height="26" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="100" y="438" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e3a8a">b₀</text>
+                <rect x="132" y="421" width="56" height="26" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                <text x="160" y="438" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">z₁</text>
               </g>
-              <line x1="188" y1="419" x2="254" y2="419" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <line x1="196" y1="434" x2="264" y2="434" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
 
-              <!-- Loop 1 Self-Attn (θ_A) -->
-              <line x1="370" y1="454" x2="370" y2="440" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="f2a-sa1" data-code-id="arloop-loop-step" data-label="Loop 1 Self-Attn: 执行 transformer.h[0].attn (θ_A)，KV-Cache step_idx=0">
-                <rect class="node-box" x="256" y="454" width="228" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
-                <text x="370" y="471" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">Self-Attn (θ_A)</text>
-                <text x="370" y="484" text-anchor="middle" font-size="9.6" fill="#0369a1">KV step_idx = 0 → 产出 z₁</text>
+              <!-- Loop 1 Causal Self-Attention (θ_A) -->
+              <g class="svg-node" data-node-id="f2a-sa1" data-code-id="arloop-loop-step" data-label="Loop 1 Causal self-attention: 执行 θ_A，KV step_idx=0 → 产出 z₁">
+                <rect class="node-box" x="272" y="462" width="196" height="32" rx="9" fill="#465362" stroke="#0f172a" stroke-width="1.8"/>
+                <text x="370" y="477" text-anchor="middle" font-size="10.6" font-weight="700" fill="#ffffff">Causal self-attn (θ_A)</text>
+                <text x="370" y="489" text-anchor="middle" font-size="9.1" fill="#cbd5e1">KV step_idx = 0 → 产出 z₁</text>
               </g>
+              <line x1="370" y1="504" x2="370" y2="496" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
 
-              <!-- Loop 1 AttnRes before Self-Attn (q_1) -->
-              <line x1="370" y1="506" x2="370" y2="492" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <g class="svg-node" data-node-id="f2a-ar1" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 1 首个 AttnRes: 使用 q₁ (attnres_queries[0]) + 融合 attn_norm">
-                <rect class="node-box" x="256" y="506" width="228" height="38" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
-                <text x="370" y="523" text-anchor="middle" font-size="11" font-weight="700" fill="#134e4a">AttnRes (独立查询 q₁ · idx=0)</text>
-                <text x="370" y="537" text-anchor="middle" font-size="9.6" fill="#0f766e">初始源 [b₀] + 融合 attn_norm</text>
+              <!-- Loop 1 AttnRes (q_1 + fused attn_norm) -->
+              <g class="svg-node" data-node-id="f2a-ar1" data-code-id="attnres-fused-sublayer-norm" data-label="Loop 1 首个 AttnRes: 独立查询 q₁ (idx=0) + 融合 attn_norm">
+                <rect class="node-box" x="266" y="504" width="208" height="32" rx="9" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+                <text x="370" y="519" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">AttnRes (独立 q₁) + RMSNorm 1</text>
+                <text x="370" y="531" text-anchor="middle" font-size="9.1" fill="#0f766e">初始源 [b₀]</text>
               </g>
 
               <!-- Left Tray 1: [ b0 ] -->
-              <g class="svg-node" data-node-id="f2a-b0-1" data-code-id="embed-wte" data-label="初始嵌入源 b₀ = h₀ = _embed_tokens(input_ids)">
-                <rect class="node-box" x="88" y="504" width="68" height="42" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-                <text x="122" y="529" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">b₀</text>
+              <g class="svg-node" data-node-id="f2a-b0-1" data-code-id="embed-wte" data-label="初始嵌入锚点源 [b₀ = h₀]">
+                <rect class="node-box" x="128" y="501" width="68" height="38" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+                <text x="162" y="525" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">b₀</text>
               </g>
-              <line x1="156" y1="525" x2="254" y2="525" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <line x1="196" y1="520" x2="264" y2="520" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-blue)"/>
 
-              <!-- Right Side of Loop 1: z1 + z2 -> (+) -> Close the block b1 -->
-              <path d="M 484 472 L 530 472 L 530 428" fill="none" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <text x="506" y="466" font-size="10.5" font-weight="700" fill="#0369a1">z₁</text>
-              <path d="M 484 366 L 530 366 L 530 404" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-              <text x="506" y="360" font-size="10.5" font-weight="700" fill="#5b21b6">z₂</text>
+              <!-- Right Side of Loop 1: Intra-block (+) rail closing b1 = z1 + z2 -->
+              <path d="M 468 478 L 542 478 L 542 446" fill="none" stroke="#0284c7" stroke-width="1.7" marker-end="url(#arr-dark)"/>
+              <text x="525" y="472" font-size="10.2" font-weight="700" fill="#0369a1">z₁</text>
+              <path d="M 466 391 L 542 391 L 542 422" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#arr-dark)"/>
+              <text x="525" y="385" font-size="10.2" font-weight="700" fill="#5b21b6">z₂</text>
+              <circle cx="542" cy="434" r="11" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+              <text x="542" y="438" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">+</text>
+              <line x1="553" y1="434" x2="576" y2="434" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
 
-              <circle cx="530" cy="416" r="11" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
-              <text x="530" y="420" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">+</text>
-              <line x1="541" y1="416" x2="564" y2="416" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-dark)"/>
-
-              <g class="svg-node" data-node-id="f2a-close1" data-code-id="block-close-fn" data-label="Close the block b₁: 满 S=2 个子层，b₁ = z₁ + z₂ 封存并送入 Loop 2 托盘">
-                <rect class="node-box" x="566" y="388" width="166" height="56" rx="7" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
-                <text x="649" y="409" text-anchor="middle" font-size="11.5" font-weight="700" fill="#134e4a">Residual block</text>
-                <text x="649" y="427" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">b₁ = z₁ + z₂</text>
-                <text x="649" y="458" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">Close the block b₁</text>
+              <g class="svg-node" data-node-id="f2a-close1" data-code-id="block-close-fn" data-label="Close the block b₁: b₁ = z₁ + z₂ 封存进 blocks">
+                <rect class="node-box" x="578" y="406" width="160" height="56" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+                <text x="658" y="427" text-anchor="middle" font-size="11.2" font-weight="700" fill="#134e4a">Residual block</text>
+                <text x="658" y="445" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0f766e">b₁ = z₁ + z₂</text>
+                <text x="658" y="476" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">Close the block b₁</text>
               </g>
 
-              <!-- Paper Fig. 2a Bottom Legend -->
-              <rect x="28" y="576" width="18" height="18" rx="4" fill="#dbeafe" stroke="#2563eb"/>
-              <text x="54" y="589" font-size="11" fill="currentColor">b₀ = h₀ (embedding 初始词嵌入锚点)</text>
+              <!-- Bottom inside GPT-2 Outer Gray Model Shell: Token Embedding Layer (cx = 370) -->
+              <line x1="370" y1="566" x2="370" y2="538" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <rect x="276" y="566" width="188" height="28" rx="9" fill="#ffffff" stroke="#1e293b" stroke-width="1.7"/>
+              <text x="370" y="584" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0f172a">Token embedding (b₀ = h₀)</text>
 
-              <rect x="272" y="576" width="18" height="18" rx="4" fill="#ccfbf1" stroke="#0f766e"/>
-              <text x="298" y="589" font-size="11" fill="currentColor">b_k (已闭合封存的完整残差块)</text>
+              <!-- Outside Bottom: Tokenized text x -->
+              <line x1="370" y1="628" x2="370" y2="596" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <rect x="296" y="628" width="148" height="24" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <text x="370" y="644" text-anchor="middle" font-size="10.4" font-weight="600" fill="#0f172a">Tokenized text (x)</text>
 
-              <rect x="498" y="576" width="18" height="18" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
-              <text x="524" y="589" font-size="11" fill="currentColor">Current partial block (当前块内累加部分和)</text>
+              <!-- Legend on Bottom-Left & Bottom-Right -->
+              <rect x="24" y="626" width="15" height="15" rx="3" fill="#dbeafe" stroke="#2563eb"/>
+              <text x="45" y="638" font-size="10.2" fill="currentColor">b₀ = h₀ (词嵌入锚点)</text>
+              <rect x="546" y="626" width="15" height="15" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+              <text x="567" y="638" font-size="10.2" fill="currentColor">Current partial block (块内部分和)</text>
             </svg>
           </div>
           <figcaption id="fig2a-caption">
